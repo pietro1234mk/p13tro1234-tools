@@ -4,9 +4,11 @@ Applicazione gratuita per **Windows e Linux** con dashboard multicolore **Fusion
 
 ## Funzioni
 
+- **Game Store:** cerca il catalogo Steam per nome o AppID, mostra schede con dettagli e apre la pagina ufficiale del gioco.
 - **Libreria Giochi:** rileva i giochi Steam installati, mostra il relativo AppID e permette di cercare per nome o ID.
+- **Collega gioco:** associa un risultato dello Store alla cartella di installazione già presente sul computer; i giochi non vengono scaricati dall'app.
 - **Giochi non Steam:** aggiungi manualmente un gioco scegliendo la sua cartella; puoi anche associargli uno Steam AppID.
-- **Importazione cartelle:** importa una cartella che contiene file di mod o Lua tramite selezione della cartella oppure trascinamento nell'area dedicata (quando il sistema desktop supporta il drag-and-drop).
+- **Importazione cartelle:** dalla Libreria locale o dall'area drag-and-drop dello Store importa cartelle con mod/Lua o archivi ZIP. Prima seleziona il gioco di destinazione; l'app chiede conferma prima di copiare i file.
 - **Mod Manager:** importa ZIP o cartelle nel gioco selezionato; controlla i percorsi e non sovrascrive i file già esistenti.
 - **ACCENDI / SPEGNI:** sposta i file della mod in un'area locale dell'app e li ripristina quando la riattivi.
 - **DISINSTALLA e BACKUP:** rimuove i soli file registrati dalla app e crea backup ZIP delle mod gestite.
@@ -20,7 +22,8 @@ Applicazione gratuita per **Windows e Linux** con dashboard multicolore **Fusion
 - Quando importi una cartella composta solo da file `.lua`, puoi scegliere se archiviarla nel catalogo Lua oppure installarla come mod nel gioco selezionato.
 - Una mod può richiedere una struttura di cartelle o una versione specifica del gioco. La presenza dei file non garantisce che la mod venga caricata correttamente.
 - L'app evita di sovrascrivere file esistenti; quindi non può ripristinare file originali che non ha mai sostituito.
-- I fix sono strumenti manuali: la verifica dell'integrità dei file del gioco viene eseguita da Steam.
+- I fix sono selezionabili e vengono eseguiti solo su richiesta: non modificano i giochi all'avvio. Le correzioni specifiche dipendono dal gioco; la verifica dell'integrità viene eseguita da Steam.
+- La ricerca nello Store usa i servizi JSON del catalogo Steam: richiede Internet e può essere soggetta a modifiche o limitazioni del servizio.
 - L'app non sblocca giochi o DLC, non aggira DRM e non crea cheat universali.
 
 ## Avvio da sorgente
