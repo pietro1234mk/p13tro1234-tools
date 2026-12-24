@@ -190,11 +190,71 @@ class App(TkBase):
                  anchor="w").pack(fill="x")
 
     def _build_home(self):
-        tk.Label(self.home, text="FUSIONE TOOLS", bg=COLORS["bg"], fg=COLORS["yellow"],
+        # Home scrollabile: dashboard, collegamenti rapidi e diagnostica locale.
+        shell = tk.Frame(self.home, bg=COLORS["bg"])
+        shell.pack(fill="both", expand=True)
+        canvas = tk.Canvas(shell, bg=COLORS["bg"], highlightthickness=0)
+        scrollbar = ttk.Scrollbar(shell, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        content = tk.Frame(canvas, bg=COLORS["bg"], padx=14, pady=14)
+        window_id = canvas.create_window((0, 0), window=content, anchor="nw")
+
+        def update_scroll_region(_event=None):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+
+        def fit_content(event):
+            canvas.itemconfigure(window_id, width=event.width)
+            update_scroll_region()
+
+        content.bind("<Configure>", update_scroll_region)
+        canvas.bind("<Configure>", fit_content)
+        canvas.bind_all("<MouseWheel>", lambda event: canvas.yview_scroll(int(-event.delta / 120), "units"))
+        canvas.bind_all("<Button-4>", lambda _event: canvas.yview_scroll(-1, "units"))
+        canvas.bind_all("<Button-5>", lambda _event: canvas.yview_scroll(1, "units"))
+
+        tk.Label(content, text="FUSIONE TOOLS", bg=COLORS["bg"], fg=COLORS["yellow"],
                  font=("TkDefaultFont", 25, "bold")).pack(anchor="w")
-        tk.Label(self.home, text="Un unico centro per gestire giochi, mod, script e utilità.",
-                 bg=COLORS["bg"], fg=COLORS["muted"]).pack(anchor="w", pady=(0, 15))
-        grid = tk.Frame(self.home, bg=COLORS["bg"])
+        tk.Label(content, text="Centro di controllo per giochi, mod, script Lua e utilità.",
+                 bg=COLORS["bg"], fg=COLORS["muted"]).pack(anchor="w", pady=(0, 12))
+
+        diag = self._panel(content, "DIAGNOSTICA SISTEMA", COLORS["cyan"])
+        diag.pack(fill="x", pady=(0, 12))
+        self.diag_vars = {}
+        diag_grid = tk.Frame(diag, bg=COLORS["panel"])
+        diag_grid.pack(fill="x")
+        diagnostics = [
+            ("sistema", "Sistema operativo"),
+            ("steam", "Steam"),
+            ("giochi", "Giochi rilevati"),
+            ("mod", "Mod registrate"),
+            ("file_mod", "File mod mancanti"),
+            ("lua", "Script Lua"),
+            ("backup", "Backup disponibili"),
+            ("cartella", "Dati app"),
+        ]
+        for index, (key, label) in enumerate(diagnostics):
+            cell = tk.Frame(diag_grid, bg=COLORS["panel2"], padx=9, pady=8)
+            cell.grid(row=index // 4, column=index % 4, sticky="nsew", padx=4, pady=4)
+            tk.Label(cell, text=label, bg=COLORS["panel2"], fg=COLORS["muted"],
+                     font=("TkDefaultFont", 9, "bold")).pack(anchor="w")
+            self.diag_vars[key] = tk.StringVar(value="In attesa…")
+            tk.Label(cell, textvariable=self.diag_vars[key], bg=COLORS["panel2"],
+                     fg=COLORS["text"], font=("TkDefaultFont", 10, "bold"),
+                     wraplength=175, justify="left").pack(anchor="w", pady=(4, 0))
+        for col in range(4):
+            diag_grid.columnconfigure(col, weight=1)
+        diag_actions = tk.Frame(diag, bg=COLORS["panel"])
+        diag_actions.pack(fill="x", pady=(7, 0))
+        self._button(diag_actions, "AGGIORNA DIAGNOSTICA", self.refresh_home_diagnostics,
+                     COLORS["blue"]).pack(side="left")
+        tk.Label(diag_actions, text="Controlli locali: non modifica i giochi né installa fix.",
+                 bg=COLORS["panel"], fg=COLORS["muted"]).pack(side="left", padx=10)
+
+        tk.Label(content, text="ACCESSO RAPIDO", bg=COLORS["bg"], fg=COLORS["pink"],
+                 font=("TkDefaultFont", 14, "bold")).pack(anchor="w", pady=(2, 6))
+        grid = tk.Frame(content, bg=COLORS["bg"])
         grid.pack(fill="both", expand=True)
         cards = [
             ("GAME LIBRARY", "Gestisci i giochi installati e collega le cartelle.", COLORS["cyan"], self.games_tab),
@@ -218,7 +278,49 @@ class App(TkBase):
             grid.columnconfigure(col, weight=1)
         for row in range((len(cards) + 2) // 3):
             grid.rowconfigure(row, weight=1)
+        self.refresh_home_diagnostics()
 
+    def refresh_home_diagnostics(self):
+        if not hasattr(self, "diag_vars"):
+            return
+        roots = steam_roots()
+        total_mods = len(self.mods)
+        missing = 0
+        active = 0
+        inactive = 0
+        for key, item in self.mods.items():
+            game = Path(item.get("game_path", ""))
+            enabled = item.get("enabled", True)
+            if enabled:
+                active += 1
+            else:
+                inactive += 1
+            for raw in item.get("files", []):
+                original = Path(raw)
+                try:
+                    relative = original.resolve().relative_to(game.resolve())
+                    expected = original if enabled else (DISABLED / key / relative)
+                    if not expected.exists():
+                        missing += 1
+                except (ValueError, OSError):
+                    missing += 1
+        lua_count = sum(1 for path in LUA_DIR.rglob("*.lua") if path.is_file()) if LUA_DIR.exists() else 0
+        backup_count = sum(1 for path in BACKUPS.iterdir() if path.is_file()) if BACKUPS.exists() else 0
+        system_name = "Windows" if sys.platform == "win32" else ("Linux" if sys.platform.startswith("linux") else sys.platform)
+        values = {
+            "sistema": system_name,
+            "steam": f"Rilevato ({len(roots)} librerie)" if roots else "Non rilevato",
+            "giochi": str(len(self.games)),
+            "mod": f"{total_mods} totali · {active} attive · {inactive} spente",
+            "file_mod": str(missing),
+            "lua": str(lua_count),
+            "backup": str(backup_count),
+            "cartella": str(DATA),
+        }
+        for key, value in values.items():
+            self.diag_vars[key].set(value)
+        self.status.set("Diagnostica aggiornata.")
+ 
     def _build_games(self):
         tk.Label(self.games_tab, text="LIBRERIA GIOCHI", bg=COLORS["bg"], fg=COLORS["cyan"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
