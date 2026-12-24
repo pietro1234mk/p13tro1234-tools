@@ -20,7 +20,7 @@ except ImportError:
     TkBase = tk.Tk
 
 APP = "P13TRO1234 TOOLS"
-VERSION = "1.0.0.0.3"
+VERSION = "1.0.0.0.4"
 DATA = Path.home() / ".p13tro1234-tools"
 MANIFEST = DATA / "mods.json"
 GAME_LIBRARY = DATA / "games.json"
@@ -589,13 +589,21 @@ class App(TkBase):
     def _build_fusion(self):
         tk.Label(self.fusion_tab, text="TOOL FUSION", bg=COLORS["bg"], fg=COLORS["yellow"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
-        tk.Label(self.fusion_tab, text="Seleziona più strumenti e aprili in sequenza: non combina né modifica software di terze parti.",
+        tk.Label(self.fusion_tab, text="Fusione delle funzioni compatibili DDI Tools, Lua Tools, Steam Tools e Project Light. Seleziona le aree da aprire; non incorpora né modifica software di terze parti.",
                  bg=COLORS["bg"], fg=COLORS["muted"], wraplength=900).pack(anchor="w", pady=6)
         self.fusion_vars = {}
-        choices = [("Steam", self.open_steam), ("Cartella dati P13TRO", lambda: self.open_path(DATA)),
-                   ("Catalogo Lua", lambda: self.open_path(LUA_DIR)),
-                   ("Backup", lambda: self.open_path(BACKUPS)), ("Giochi Steam", lambda: self.tabs.select(self.games_tab)),
-                   ("Mod Manager", lambda: self.tabs.select(self.mods_tab))]
+        # Fusione delle aree interne compatibili: ogni voce apre una funzione reale dell'app.
+        # Non vengono incorporati né eseguiti software di terze parti.
+        choices = [
+            ("DDI Tools · Diagnostica", lambda: (self.tabs.select(self.home), self.refresh_home_diagnostics())),
+            ("Lua Tools · Catalogo script", lambda: self.tabs.select(self.lua_tab)),
+            ("Steam Tools · Game Store", lambda: self.tabs.select(self.store_tab)),
+            ("Steam Tools · Libreria giochi", lambda: self.tabs.select(self.games_tab)),
+            ("Project Light · Fix manuali", lambda: self.tabs.select(self.fix_tab)),
+            ("Mod Manager · Gestione mod", lambda: self.tabs.select(self.mods_tab)),
+            ("Backup · Archivio", lambda: self.open_path(BACKUPS)),
+            ("Cartella dati P13TRO", lambda: self.open_path(DATA)),
+        ]
         for label, callback in choices:
             var = tk.BooleanVar(value=True)
             self.fusion_vars[label] = (var, callback)
