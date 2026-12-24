@@ -22,8 +22,6 @@ jobs:
             artifact: windows
           - os: ubuntu-latest
             artifact: linux
-          - os: macos-latest
-            artifact: macos
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
