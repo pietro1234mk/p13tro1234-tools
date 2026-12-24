@@ -1,6 +1,6 @@
 # P13TRO1234 TOOLS
 
-Applicazione gratuita per **Windows e Linux** con dashboard multicolore **Fusione Tools**.
+Applicazione gratuita **solo per Windows e Linux**. La versione **1.0.0.0.4** integra in un unico menu le aree compatibili DDI Tools, Lua Tools, Steam Tools e Project Light, con dashboard multicolore **Fusione Tools**.
 
 ## Funzioni
 
@@ -14,7 +14,7 @@ Applicazione gratuita per **Windows e Linux** con dashboard multicolore **Fusion
 - **DISINSTALLA e BACKUP:** rimuove i soli file registrati dalla app e crea backup ZIP delle mod gestite.
 - **Lua Tools:** importa singoli script o intere cartelle Lua nel catalogo locale. Gli script vengono archiviati, non eseguiti.
 - **Fix manuali:** scegli quali strumenti eseguire oppure importa manualmente un pacchetto fix da ZIP/cartella nel gioco selezionato. L'app chiede conferma e non applica fix all'avvio.
-- **Tool Fusion:** avvia in sequenza le scorciatoie selezionate.
+- **Tool Fusion 1.0.0.0.4:** menu unificato con collegamenti funzionanti a diagnostica DDI, catalogo Lua, Game Store e libreria Steam, fix manuali Project Light, Mod Manager e backup. Le voci aprono le funzioni interne corrispondenti; non sono copie o integrazioni binarie dei software originali.
 - **Compatibilità:** controlla la presenza dei file registrati e segnala quelli mancanti.
 
 ## Importante
