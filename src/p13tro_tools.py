@@ -300,12 +300,20 @@ class App(TkBase):
                      COLORS["green"]).pack(side="left", padx=8)
         self._button(buttons, "APRI LIBRERIA LOCALE", lambda: self.tabs.select(self.games_tab),
                      COLORS["orange"]).pack(side="left")
+        self.store_drop_zone = tk.Label(
+            self.store_tab,
+            text="TRASCINA QUI UNA CARTELLA MOD / LUA O UNO ZIP — seleziona prima il gioco nella Libreria locale",
+            bg=COLORS["panel2"], fg=COLORS["yellow"], pady=12,
+            font=("TkDefaultFont", 10, "bold"), relief="groove"
+        )
+        self.store_drop_zone.pack(fill="x", pady=(8, 3))
+        self._enable_drop(self.store_drop_zone)
         tk.Label(
             self.store_tab,
-            text="Per importare: collega la cartella del gioco, selezionalo nella Libreria e trascina lì la cartella mod/Lua "
-                 "(oppure usa IMPORTA CARTELLA MOD / LUA). L'app chiede conferma prima di copiare file.",
+            text="Prima collega la cartella del gioco e selezionalo nella Libreria locale. Poi puoi trascinare qui "
+                 "la cartella mod/Lua oppure uno ZIP. L'app chiede conferma prima di copiare i file.",
             bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950, justify="left"
-        ).pack(anchor="w", pady=(5, 0))
+        ).pack(anchor="w", pady=(3, 0))
 
     def _steam_json(self, url):
         request = Request(url, headers={"User-Agent": "P13TRO1234-TOOLS/1.0"})
