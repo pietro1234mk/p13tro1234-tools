@@ -7,12 +7,20 @@ import sys
 import zipfile
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
+
+try:
+    from tkinterdnd2 import DND_FILES, TkinterDnD
+    TkBase = TkinterDnD.Tk
+except ImportError:
+    DND_FILES = None
+    TkBase = tk.Tk
 
 APP = "P13TRO1234 TOOLS"
 VERSION = "1.0.0.0.2"
 DATA = Path.home() / ".p13tro1234-tools"
 MANIFEST = DATA / "mods.json"
+GAME_LIBRARY = DATA / "games.json"
 DISABLED = DATA / "disabled"
 LUA_DIR = DATA / "lua"
 BACKUPS = DATA / "backups"
@@ -67,6 +75,19 @@ def write_manifest(data):
     temp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     temp.replace(MANIFEST)
 
+def read_game_library():
+    try:
+        value = json.loads(GAME_LIBRARY.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+def write_game_library(data):
+    DATA.mkdir(parents=True, exist_ok=True)
+    temp = GAME_LIBRARY.with_suffix(".tmp")
+    temp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    temp.replace(GAME_LIBRARY)
+
 def inside(path, root):
     try:
         path.resolve().relative_to(root.resolve())
@@ -74,7 +95,7 @@ def inside(path, root):
     except (ValueError, OSError):
         return False
 
-class App(tk.Tk):
+class App(TkBase):
     def __init__(self):
         super().__init__()
         self.title(f"{APP} — {VERSION}")
@@ -85,6 +106,9 @@ class App(tk.Tk):
         LUA_DIR.mkdir(parents=True, exist_ok=True)
         BACKUPS.mkdir(parents=True, exist_ok=True)
         self.games = {}
+        self.game_ids = {}
+        self.game_labels = {}
+        self.manual_games = read_game_library()
         self.mods = read_manifest()
         self.game_filter = tk.StringVar()
         self.status = tk.StringVar(value="Pronto. Seleziona un gioco per iniziare.")
@@ -187,24 +211,40 @@ class App(tk.Tk):
             grid.rowconfigure(row, weight=1)
 
     def _build_games(self):
-        tk.Label(self.games_tab, text="GIOCHI STEAM", bg=COLORS["bg"], fg=COLORS["cyan"],
+        tk.Label(self.games_tab, text="LIBRERIA GIOCHI", bg=COLORS["bg"], fg=COLORS["cyan"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
+        tk.Label(self.games_tab,
+                 text="Cerca per nome o Steam AppID. Puoi aggiungere anche giochi non Steam scegliendo la loro cartella.",
+                 bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950).pack(anchor="w", pady=(3, 7))
         bar = tk.Frame(self.games_tab, bg=COLORS["bg"])
-        bar.pack(fill="x", pady=8)
-        tk.Label(bar, text="Cerca:", bg=COLORS["bg"], fg=COLORS["text"]).pack(side="left")
+        bar.pack(fill="x", pady=5)
+        tk.Label(bar, text="Nome / AppID:", bg=COLORS["bg"], fg=COLORS["text"]).pack(side="left")
         entry = tk.Entry(bar, textvariable=self.game_filter, bg=COLORS["panel"], fg="white",
                          insertbackground="white", relief="flat")
         entry.pack(side="left", fill="x", expand=True, padx=8)
         entry.bind("<KeyRelease>", lambda _e: self.render_games())
-        self._button(bar, "RILEVA", self.scan_games, COLORS["blue"]).pack(side="left")
+        self._button(bar, "RILEVA STEAM", self.scan_games, COLORS["blue"]).pack(side="left")
+        actions = tk.Frame(self.games_tab, bg=COLORS["bg"])
+        actions.pack(fill="x", pady=(0, 7))
+        self._button(actions, "AGGIUNGI CON APPID", self.add_game_by_id, COLORS["purple"]).pack(side="left")
+        self._button(actions, "AGGIUNGI CARTELLA", self.add_game_folder, COLORS["orange"]).pack(side="left", padx=7)
+        self._button(actions, "IMPORTA CARTELLA MOD / LUA", self.import_folder_dialog, COLORS["green"]).pack(side="left")
         self.game_list = tk.Listbox(self.games_tab, bg=COLORS["panel"], fg=COLORS["text"],
                                     selectbackground=COLORS["purple"], relief="flat",
                                     font=("TkDefaultFont", 11))
         self.game_list.pack(fill="both", expand=True, pady=5)
-        actions = tk.Frame(self.games_tab, bg=COLORS["bg"])
-        actions.pack(fill="x", pady=6)
-        self._button(actions, "APRI CARTELLA GIOCO", self.open_game, COLORS["cyan"]).pack(side="left")
-        self._button(actions, "APRI STEAM", self.open_steam, COLORS["blue"]).pack(side="left", padx=8)
+        bottom = tk.Frame(self.games_tab, bg=COLORS["bg"])
+        bottom.pack(fill="x", pady=6)
+        self._button(bottom, "APRI CARTELLA GIOCO", self.open_game, COLORS["cyan"]).pack(side="left")
+        self._button(bottom, "APRI STEAM", self.open_steam, COLORS["blue"]).pack(side="left", padx=8)
+        self.drop_zone = tk.Label(
+            self.games_tab,
+            text="TRASCINA QUI UNA CARTELLA CON FILE MOD / LUA O UN ARCHIVIO ZIP",
+            bg=COLORS["panel2"], fg=COLORS["yellow"], pady=12,
+            font=("TkDefaultFont", 10, "bold"), relief="groove"
+        )
+        self.drop_zone.pack(fill="x", pady=(4, 0))
+        self._enable_drop(self.drop_zone)
 
     def _build_mods(self):
         tk.Label(self.mods_tab, text="MOD MANAGER", bg=COLORS["bg"], fg=COLORS["green"],
@@ -232,7 +272,8 @@ class App(tk.Tk):
         self.lua_list.pack(fill="both", expand=True, pady=8)
         row = tk.Frame(self.lua_tab, bg=COLORS["bg"]); row.pack(fill="x")
         self._button(row, "IMPORTA SCRIPT LUA", self.import_lua, COLORS["orange"]).pack(side="left")
-        self._button(row, "APRI CARTELLA LUA", lambda: self.open_path(LUA_DIR), COLORS["blue"]).pack(side="left", padx=8)
+        self._button(row, "IMPORTA CARTELLA LUA", self.import_lua_folder_dialog, COLORS["purple"]).pack(side="left", padx=8)
+        self._button(row, "APRI CARTELLA LUA", lambda: self.open_path(LUA_DIR), COLORS["blue"]).pack(side="left")
 
     def _build_fusion(self):
         tk.Label(self.fusion_tab, text="TOOL FUSION", bg=COLORS["bg"], fg=COLORS["yellow"],
@@ -255,12 +296,30 @@ class App(tk.Tk):
     def _build_fix(self):
         tk.Label(self.fix_tab, text="FIX & UTILITIES", bg=COLORS["bg"], fg=COLORS["pink"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
-        tk.Label(self.fix_tab, text="Scorciatoie sicure per la manutenzione. La verifica dei file di gioco viene eseguita da Steam.",
-                 bg=COLORS["bg"], fg=COLORS["muted"], wraplength=900).pack(anchor="w", pady=8)
-        self._button(self.fix_tab, "APRI STEAM", self.open_steam, COLORS["blue"]).pack(anchor="w", pady=5)
-        self._button(self.fix_tab, "APRI CARTELLA DATI APP", lambda: self.open_path(DATA), COLORS["purple"]).pack(anchor="w", pady=5)
-        self._button(self.fix_tab, "APRI CARTELLA BACKUP", lambda: self.open_path(BACKUPS), COLORS["orange"]).pack(anchor="w", pady=5)
-        self._button(self.fix_tab, "COME VERIFICARE I FILE SU STEAM", self.steam_verify_help, COLORS["green"]).pack(anchor="w", pady=5)
+        tk.Label(
+            self.fix_tab,
+            text="Scegli manualmente quali strumenti usare. Nessun fix viene applicato automaticamente all'avvio.",
+            bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950, justify="left"
+        ).pack(anchor="w", pady=8)
+        self.fix_vars = {}
+        choices = [
+            ("Rileva di nuovo i giochi Steam", self.scan_games),
+            ("Apri Steam", self.open_steam),
+            ("Guida verifica / riparazione file tramite Steam", self.steam_verify_help),
+            ("Apri cartella backup", lambda: self.open_path(BACKUPS)),
+            ("Apri catalogo Lua", lambda: self.open_path(LUA_DIR)),
+            ("Apri cartella dati dell'app", lambda: self.open_path(DATA)),
+        ]
+        for label, callback in choices:
+            var = tk.BooleanVar(value=False)
+            self.fix_vars[label] = (var, callback)
+            tk.Checkbutton(
+                self.fix_tab, text=label, variable=var, bg=COLORS["bg"], fg=COLORS["text"],
+                selectcolor=COLORS["panel"], activebackground=COLORS["bg"],
+                activeforeground=COLORS["cyan"], anchor="w"
+            ).pack(fill="x", anchor="w", pady=4)
+        self._button(self.fix_tab, "ESEGUI SOLO I FIX SELEZIONATI",
+                     self.run_selected_fixes, COLORS["pink"]).pack(anchor="w", pady=12)
 
     def _build_compat(self):
         tk.Label(self.compat_tab, text="CONTROLLO COMPATIBILITÀ", bg=COLORS["bg"],
@@ -272,36 +331,219 @@ class App(tk.Tk):
 
     def scan_games(self):
         self.games.clear()
+        self.game_ids.clear()
         for root in steam_roots():
             for lib in steam_libraries(root):
                 apps = lib / "steamapps"
                 if apps.is_dir():
-                    for f in apps.glob("appmanifest_*.acf"):
+                    for manifest in apps.glob("appmanifest_*.acf"):
                         try:
-                            raw = f.read_text(errors="ignore")
+                            raw = manifest.read_text(errors="ignore")
                             match = re.search(r'"name"\s+"([^"]+)"', raw)
+                            appid_match = re.fullmatch(r"appmanifest_(\d+)\.acf", manifest.name)
                             if match:
-                                self.games[match.group(1)] = apps / "common" / match.group(1)
+                                name = match.group(1)
+                                appid = appid_match.group(1) if appid_match else "?"
+                                game_path = apps / "common" / name
+                                if game_path.is_dir():
+                                    self.games[name] = game_path
+                                    self.game_ids[name] = appid
                         except OSError:
                             pass
+        for appid, item in self.manual_games.items():
+            try:
+                game_path = Path(item.get("path", ""))
+                name = item.get("name") or game_path.name
+                if game_path.is_dir():
+                    self.games[name] = game_path
+                    self.game_ids[name] = str(appid)
+            except (OSError, TypeError):
+                continue
         self.render_games()
-        self.status.set(f"Rilevati {len(self.games)} giochi Steam.")
+        self.status.set(f"Libreria aggiornata: {len(self.games)} giochi.")
 
     def render_games(self):
         self.game_list.delete(0, "end")
-        query = self.game_filter.get().casefold()
+        self.game_labels.clear()
+        query = self.game_filter.get().casefold().strip()
         for name in sorted(self.games):
-            if query in name.casefold():
-                self.game_list.insert("end", name)
-        if not self.games:
-            self.game_list.insert("end", "Nessun gioco trovato nelle librerie Steam standard.")
+            appid = self.game_ids.get(name, "LOCAL")
+            display = f"{appid}  |  {name}"
+            if query in name.casefold() or query in str(appid).casefold():
+                self.game_list.insert("end", display)
+                self.game_labels[display] = name
+        if not self.game_labels:
+            self.game_list.insert("end", "Nessun gioco corrispondente. Usa AGGIUNGI CON APPID o AGGIUNGI CARTELLA.")
 
     def selected_game(self):
         sel = self.game_list.curselection()
         if not sel:
             return None
-        name = self.game_list.get(sel[0])
-        return self.games.get(name)
+        name = self.game_labels.get(self.game_list.get(sel[0]))
+        return self.games.get(name) if name else None
+
+    def add_game_by_id(self):
+        appid = simpledialog.askstring("Aggiungi gioco", "Inserisci lo Steam AppID numerico:")
+        if appid is None:
+            return
+        appid = appid.strip()
+        if not appid.isdigit():
+            return messagebox.showwarning(APP, "L'AppID deve contenere solo numeri.")
+        folder = filedialog.askdirectory(title="Seleziona la cartella di installazione del gioco")
+        if not folder:
+            return
+        path = Path(folder).resolve()
+        self.manual_games[appid] = {"name": path.name, "path": str(path)}
+        write_game_library(self.manual_games)
+        self.scan_games()
+        self.status.set(f"Gioco {path.name} aggiunto con AppID {appid}.")
+
+    def add_game_folder(self):
+        folder = filedialog.askdirectory(title="Seleziona la cartella del gioco")
+        if not folder:
+            return
+        path = Path(folder).resolve()
+        local_id = "LOCAL-" + re.sub(r"[^A-Za-z0-9_-]", "-", path.name)[:40]
+        self.manual_games[local_id] = {"name": path.name, "path": str(path)}
+        write_game_library(self.manual_games)
+        self.scan_games()
+        self.status.set(f"Gioco locale aggiunto: {path.name}.")
+
+    def _enable_drop(self, widget):
+        if DND_FILES is None:
+            widget.configure(text=widget.cget("text") + "  •  Trascinamento non disponibile: usa il pulsante IMPORTA.")
+            return
+        try:
+            widget.drop_target_register(DND_FILES)
+            widget.dnd_bind("<<Drop>>", self.on_drop)
+        except (AttributeError, tk.TclError):
+            widget.configure(text=widget.cget("text") + "  •  Usa il pulsante IMPORTA se il drag-and-drop non è supportato.")
+
+    def on_drop(self, event):
+        try:
+            dropped = self.tk.splitlist(event.data)
+        except tk.TclError:
+            dropped = [event.data]
+        for raw in dropped:
+            path = Path(str(raw).strip())
+            if path.is_dir():
+                self.import_folder(path)
+            elif path.is_file() and path.suffix.casefold() == ".zip":
+                self.install_zip_file(path)
+            elif path.is_file() and path.suffix.casefold() == ".lua":
+                self.import_lua_files([path])
+            else:
+                messagebox.showwarning(APP, f"Elemento non supportato: {path.name}")
+
+    def import_folder_dialog(self):
+        folder = filedialog.askdirectory(title="Seleziona la cartella che contiene mod o script Lua")
+        if folder:
+            self.import_folder(Path(folder))
+
+    def import_lua_folder_dialog(self):
+        folder = filedialog.askdirectory(title="Seleziona una cartella di script Lua")
+        if folder:
+            self.import_lua_folder(Path(folder))
+
+    def import_folder(self, folder):
+        folder = Path(folder).resolve()
+        files = [p for p in folder.rglob("*") if p.is_file()]
+        if not files:
+            return messagebox.showinfo(APP, "La cartella non contiene file.")
+        if all(p.suffix.casefold() == ".lua" for p in files):
+            if messagebox.askyesno(
+                "Importazione Lua",
+                "La cartella contiene solo script Lua. Vuoi copiarli nel Catalogo Lua?\n"
+                "Scegli No per installarli come mod nel gioco selezionato."
+            ):
+                self.import_lua_folder(folder)
+                return
+        self.install_folder_as_mod(folder)
+
+    def import_lua_folder(self, folder):
+        folder = Path(folder).resolve()
+        files = [p for p in folder.rglob("*.lua") if p.is_file()]
+        if not files:
+            return messagebox.showinfo(APP, "Nessun file .lua trovato nella cartella.")
+        destination = LUA_DIR / folder.name
+        planned = [(p, destination / p.relative_to(folder)) for p in files]
+        conflicts = [str(dst.relative_to(LUA_DIR)) for _, dst in planned if dst.exists()]
+        if conflicts:
+            return messagebox.showwarning(APP, "Alcuni file esistono già: " + ", ".join(conflicts[:5]))
+        copied = []
+        try:
+            for source, target in planned:
+                if not inside(source, folder):
+                    raise ValueError("Percorso Lua non valido.")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+                copied.append(target)
+        except Exception as exc:
+            for target in copied:
+                target.unlink(missing_ok=True)
+            return messagebox.showerror(APP, str(exc))
+        self.refresh_lua()
+        self.status.set(f"Importati {len(copied)} script Lua nel catalogo. Non sono stati eseguiti.")
+
+    def install_folder_as_mod(self, folder):
+        game = self.selected_game()
+        if not game or not game.is_dir():
+            return messagebox.showinfo(APP, "Seleziona prima un gioco nella Libreria Giochi.")
+        files = [p for p in folder.rglob("*") if p.is_file()]
+        planned = []
+        for source in files:
+            if not inside(source, folder):
+                return messagebox.showerror(APP, "La cartella contiene un percorso non consentito.")
+            relative = source.relative_to(folder)
+            target = game / relative
+            if target == game or not inside(target, game):
+                return messagebox.showerror(APP, "Percorso di installazione non valido.")
+            planned.append((source, target))
+        conflicts = [str(dst.relative_to(game)) for _, dst in planned if dst.exists()]
+        if conflicts:
+            return messagebox.showwarning(
+                APP, "Non ho copiato nulla: alcuni file esistono già nel gioco: " + ", ".join(conflicts[:6])
+            )
+        if not messagebox.askyesno(
+            APP, f"Installare {len(planned)} file dalla cartella '{folder.name}' in '{game.name}'?"
+        ):
+            return
+        added = []
+        try:
+            for source, target in planned:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+                added.append(str(target))
+            base = re.sub(r"[^a-zA-Z0-9_-]", "_", folder.name) or "cartella"
+            key = base + f"-{len(self.mods) + 1}"
+            while key in self.mods:
+                key += "_"
+            self.mods[key] = {
+                "name": folder.name, "game": game.name, "game_path": str(game.resolve()),
+                "files": added, "enabled": True
+            }
+            write_manifest(self.mods)
+            self.refresh_mods()
+            self.status.set(f"Cartella importata come mod: {folder.name}")
+            messagebox.showinfo(APP, f"Installati {len(added)} file. La compatibilità dipende dal gioco.")
+        except Exception as exc:
+            for raw in added:
+                try:
+                    Path(raw).unlink(missing_ok=True)
+                except OSError:
+                    pass
+            messagebox.showerror(APP, str(exc))
+
+    def run_selected_fixes(self):
+        selected = [callback for var, callback in self.fix_vars.values() if var.get()]
+        if not selected:
+            return messagebox.showinfo(APP, "Seleziona almeno un fix o strumento.")
+        for callback in selected:
+            try:
+                callback()
+            except Exception as exc:
+                messagebox.showwarning(APP, str(exc))
+        self.status.set(f"Eseguiti {len(selected)} strumenti selezionati manualmente.")
 
     def open_path(self, path):
         path = Path(path)
@@ -346,12 +588,15 @@ class App(tk.Tk):
         return key, self.mods[key]
 
     def install_zip(self):
+        archive = filedialog.askopenfilename(filetypes=[("Archivio ZIP", "*.zip")])
+        if archive:
+            self.install_zip_file(Path(archive))
+
+    def install_zip_file(self, archive):
         game = self.selected_game()
         if not game or not game.is_dir():
-            return messagebox.showinfo(APP, "Seleziona un gioco Steam installato.")
-        archive = filedialog.askopenfilename(filetypes=[("Archivio ZIP", "*.zip")])
-        if not archive:
-            return
+            return messagebox.showinfo(APP, "Seleziona prima un gioco nella Libreria Giochi.")
+        archive = Path(archive)
         added = []
         try:
             with zipfile.ZipFile(archive) as z:
@@ -370,12 +615,15 @@ class App(tk.Tk):
                     with z.open(info) as src, target.open("xb") as dst:
                         shutil.copyfileobj(src, dst)
                     added.append(str(target))
-            key = re.sub(r"[^a-zA-Z0-9_-]", "_", Path(archive).stem) + f"-{len(self.mods)+1}"
-            self.mods[key] = {"name": Path(archive).stem, "game": game.name,
+            base = re.sub(r"[^a-zA-Z0-9_-]", "_", archive.stem) or "mod"
+            key = base + f"-{len(self.mods) + 1}"
+            while key in self.mods:
+                key += "_"
+            self.mods[key] = {"name": archive.stem, "game": game.name,
                               "game_path": str(game.resolve()), "files": added, "enabled": True}
             write_manifest(self.mods)
             self.refresh_mods()
-            self.status.set(f"Mod installata: {Path(archive).name}")
+            self.status.set(f"Mod installata: {archive.name}")
             messagebox.showinfo(APP, f"Importati {len(added)} file. La compatibilità dipende dal gioco.")
         except Exception as exc:
             for name in added:
@@ -494,13 +742,18 @@ class App(tk.Tk):
 
     def import_lua(self):
         files = filedialog.askopenfilenames(filetypes=[("Script Lua", "*.lua")])
-        for raw in files:
-            src = Path(raw)
-            dest = LUA_DIR / src.name
-            if not dest.exists():
-                shutil.copy2(src, dest)
+        self.import_lua_files([Path(raw) for raw in files])
+
+    def import_lua_files(self, files):
+        copied = 0
+        for src in files:
+            if src.is_file() and src.suffix.casefold() == ".lua":
+                dest = LUA_DIR / src.name
+                if not dest.exists():
+                    shutil.copy2(src, dest)
+                    copied += 1
         self.refresh_lua()
-        self.status.set("Catalogo Lua aggiornato. Gli script non vengono eseguiti.")
+        self.status.set(f"Catalogo Lua aggiornato: {copied} script importati. Gli script non vengono eseguiti.")
 
     def run_fusion(self):
         selected = [callback for var, callback in self.fusion_vars.values() if var.get()]
