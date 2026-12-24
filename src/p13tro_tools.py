@@ -507,7 +507,7 @@ class App(TkBase):
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
         tk.Label(
             self.fix_tab,
-            text="Scegli manualmente quali strumenti usare. Nessun fix viene applicato automaticamente all'avvio.",
+            text="Scegli manualmente un fix oppure importa un pacchetto ZIP/cartella nel gioco selezionato. Nessun fix viene applicato all'avvio senza il tuo comando.",
             bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950, justify="left"
         ).pack(anchor="w", pady=8)
         self.fix_vars = {}
@@ -528,7 +528,11 @@ class App(TkBase):
                 activeforeground=COLORS["cyan"], anchor="w"
             ).pack(fill="x", anchor="w", pady=4)
         self._button(self.fix_tab, "ESEGUI SOLO I FIX SELEZIONATI",
-                     self.run_selected_fixes, COLORS["pink"]).pack(anchor="w", pady=12)
+                     self.run_selected_fixes, COLORS["pink"]).pack(anchor="w", pady=(12, 6))
+        self._button(self.fix_tab, "INSTALLA FIX DA ZIP NEL GIOCO SELEZIONATO",
+                     self.install_zip, COLORS["green"]).pack(anchor="w", pady=4)
+        self._button(self.fix_tab, "INSTALLA FIX DA CARTELLA NEL GIOCO SELEZIONATO",
+                     self.import_folder_dialog, COLORS["orange"]).pack(anchor="w", pady=4)
 
     def _build_compat(self):
         tk.Label(self.compat_tab, text="CONTROLLO COMPATIBILITÀ", bg=COLORS["bg"],
