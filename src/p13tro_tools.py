@@ -6,6 +6,9 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+import webbrowser
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 
@@ -17,7 +20,7 @@ except ImportError:
     TkBase = tk.Tk
 
 APP = "P13TRO1234 TOOLS"
-VERSION = "1.0.0.0.2"
+VERSION = "1.0.0.0.3"
 DATA = Path.home() / ".p13tro1234-tools"
 MANIFEST = DATA / "mods.json"
 GAME_LIBRARY = DATA / "games.json"
@@ -111,6 +114,9 @@ class App(TkBase):
         self.manual_games = read_game_library()
         self.mods = read_manifest()
         self.game_filter = tk.StringVar()
+        self.store_query = tk.StringVar()
+        self.store_results = []
+        self.store_cache = {}
         self.status = tk.StringVar(value="Pronto. Seleziona un gioco per iniziare.")
         self._style()
         self._build()
@@ -159,18 +165,20 @@ class App(TkBase):
         self.tabs.pack(fill="both", expand=True, padx=12, pady=6)
         self.home = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
         self.games_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
+        self.store_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
         self.mods_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
         self.lua_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
         self.fusion_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
         self.fix_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
         self.compat_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        for frame, title in [(self.home, "Home"), (self.games_tab, "Giochi"),
-                             (self.mods_tab, "Mod Manager"), (self.lua_tab, "Lua Tools"),
+        for frame, title in [(self.home, "Home"), (self.games_tab, "Libreria"),
+                             (self.store_tab, "Game Store"), (self.mods_tab, "Mod Manager"), (self.lua_tab, "Lua Tools"),
                              (self.fusion_tab, "Tool Fusion"), (self.fix_tab, "Fix & Utilities"),
                              (self.compat_tab, "Compatibilità")]:
             self.tabs.add(frame, text=title)
         self._build_home()
         self._build_games()
+        self._build_store()
         self._build_mods()
         self._build_lua()
         self._build_fusion()
@@ -189,7 +197,8 @@ class App(TkBase):
         grid = tk.Frame(self.home, bg=COLORS["bg"])
         grid.pack(fill="both", expand=True)
         cards = [
-            ("GAME TOOLS", "Rileva giochi Steam e apri le cartelle.", COLORS["cyan"], self.games_tab),
+            ("GAME LIBRARY", "Gestisci i giochi installati e collega le cartelle.", COLORS["cyan"], self.games_tab),
+            ("GAME STORE", "Cerca i titoli Steam per nome o AppID.", COLORS["pink"], self.store_tab),
             ("MOD MANAGER", "Importa ZIP, attiva, disattiva e rimuovi mod.", COLORS["green"], self.mods_tab),
             ("LUA TOOLS", "Conserva e organizza script Lua.", COLORS["orange"], self.lua_tab),
             ("TOOL FUSION", "Apri insieme gli strumenti selezionati.", COLORS["yellow"], self.fusion_tab),
@@ -207,14 +216,14 @@ class App(TkBase):
             self._button(card, "APRI", lambda t=target: self.tabs.select(t), color).pack(anchor="w")
         for col in range(3):
             grid.columnconfigure(col, weight=1)
-        for row in range(2):
+        for row in range((len(cards) + 2) // 3):
             grid.rowconfigure(row, weight=1)
 
     def _build_games(self):
         tk.Label(self.games_tab, text="LIBRERIA GIOCHI", bg=COLORS["bg"], fg=COLORS["cyan"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
         tk.Label(self.games_tab,
-                 text="Cerca per nome o Steam AppID. Puoi aggiungere anche giochi non Steam scegliendo la loro cartella.",
+                 text="La tua libreria locale: cerca per nome o AppID, aggiungi giochi e seleziona un gioco prima di importare mod o Lua.",
                  bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950).pack(anchor="w", pady=(3, 7))
         bar = tk.Frame(self.games_tab, bg=COLORS["bg"])
         bar.pack(fill="x", pady=5)
@@ -245,6 +254,198 @@ class App(TkBase):
         )
         self.drop_zone.pack(fill="x", pady=(4, 0))
         self._enable_drop(self.drop_zone)
+
+
+    def _build_store(self):
+        tk.Label(self.store_tab, text="GAME STORE", bg=COLORS["bg"], fg=COLORS["pink"],
+                 font=("TkDefaultFont", 19, "bold")).pack(anchor="w")
+        tk.Label(
+            self.store_tab,
+            text="Cerca nel catalogo Steam per nome o AppID e consulta la scheda del gioco. "
+                 "Lo Store non scarica giochi, non sblocca contenuti e non installa nulla da solo.",
+            bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950, justify="left"
+        ).pack(anchor="w", pady=(3, 10))
+        search = tk.Frame(self.store_tab, bg=COLORS["bg"])
+        search.pack(fill="x", pady=(0, 9))
+        tk.Label(search, text="Cerca gioco / AppID:", bg=COLORS["bg"], fg=COLORS["text"]).pack(side="left")
+        entry = tk.Entry(search, textvariable=self.store_query, bg=COLORS["panel"], fg="white",
+                         insertbackground="white", relief="flat")
+        entry.pack(side="left", fill="x", expand=True, padx=8)
+        entry.bind("<Return>", lambda _event: self.search_store())
+        self._button(search, "CERCA NELLO STORE", self.search_store, COLORS["pink"]).pack(side="left")
+        body = tk.Frame(self.store_tab, bg=COLORS["bg"])
+        body.pack(fill="both", expand=True)
+        left = tk.Frame(body, bg=COLORS["bg"])
+        left.pack(side="left", fill="both", expand=True, padx=(0, 8))
+        tk.Label(left, text="RISULTATI", bg=COLORS["bg"], fg=COLORS["cyan"],
+                 font=("TkDefaultFont", 11, "bold")).pack(anchor="w")
+        self.store_list = tk.Listbox(left, bg=COLORS["panel"], fg=COLORS["text"],
+                                     selectbackground=COLORS["purple"], relief="flat",
+                                     font=("TkDefaultFont", 10), width=42)
+        self.store_list.pack(fill="both", expand=True, pady=5)
+        self.store_list.bind("<<ListboxSelect>>", lambda _event: self.show_store_details())
+        right = tk.Frame(body, bg=COLORS["panel"], padx=12, pady=10,
+                         highlightbackground=COLORS["purple"], highlightthickness=1)
+        right.pack(side="left", fill="both", expand=True)
+        tk.Label(right, text="SCHEDA GIOCO", bg=COLORS["panel"], fg=COLORS["yellow"],
+                 font=("TkDefaultFont", 11, "bold")).pack(anchor="w")
+        self.store_details = tk.Text(right, bg=COLORS["panel"], fg=COLORS["text"],
+                                     insertbackground="white", relief="flat", wrap="word",
+                                     height=14, state="disabled")
+        self.store_details.pack(fill="both", expand=True, pady=5)
+        buttons = tk.Frame(self.store_tab, bg=COLORS["bg"])
+        buttons.pack(fill="x", pady=(8, 3))
+        self._button(buttons, "APRI PAGINA STEAM", self.open_store_page, COLORS["blue"]).pack(side="left")
+        self._button(buttons, "COLLEGA CARTELLA INSTALLATA", self.associate_store_game_folder,
+                     COLORS["green"]).pack(side="left", padx=8)
+        self._button(buttons, "APRI LIBRERIA LOCALE", lambda: self.tabs.select(self.games_tab),
+                     COLORS["orange"]).pack(side="left")
+        tk.Label(
+            self.store_tab,
+            text="Per importare: collega la cartella del gioco, selezionalo nella Libreria e trascina lì la cartella mod/Lua "
+                 "(oppure usa IMPORTA CARTELLA MOD / LUA). L'app chiede conferma prima di copiare file.",
+            bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950, justify="left"
+        ).pack(anchor="w", pady=(5, 0))
+
+    def _steam_json(self, url):
+        request = Request(url, headers={"User-Agent": "P13TRO1234-TOOLS/1.0"})
+        with urlopen(request, timeout=9) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    def _fetch_store_details(self, appid):
+        key = str(appid)
+        if key in self.store_cache:
+            return self.store_cache[key]
+        url = "https://store.steampowered.com/api/appdetails/?" + urlencode({
+            "appids": key, "cc": "it", "l": "italian"
+        })
+        payload = self._steam_json(url)
+        record = payload.get(key, {})
+        if not record.get("success") or not isinstance(record.get("data"), dict):
+            raise ValueError("Steam non ha restituito i dettagli per questo AppID.")
+        self.store_cache[key] = record["data"]
+        return record["data"]
+
+    def search_store(self):
+        query = self.store_query.get().strip()
+        if not query:
+            return messagebox.showinfo(APP, "Scrivi il nome di un gioco o il suo AppID.")
+        self.store_list.delete(0, "end")
+        self.store_results = []
+        self._set_store_details("Ricerca nel catalogo Steam…")
+        try:
+            if query.isdigit():
+                details = self._fetch_store_details(query)
+                item = {"id": int(query), "name": details.get("name", "App " + query), "type": "app"}
+                self.store_results = [item]
+                self.store_cache[str(query)] = details
+            else:
+                url = "https://store.steampowered.com/api/storesearch/?" + urlencode({
+                    "term": query, "l": "italian", "cc": "it"
+                })
+                payload = self._steam_json(url)
+                items = payload.get("items", [])
+                self.store_results = [
+                    item for item in items
+                    if isinstance(item, dict) and item.get("id") and item.get("name")
+                    and item.get("type", "app") == "app"
+                ][:30]
+            for item in self.store_results:
+                appid = str(item.get("id", ""))
+                self.store_list.insert("end", f"{item.get('name', 'Titolo')}  •  AppID {appid}")
+            if not self.store_results:
+                self._set_store_details("Nessun risultato. Controlla il nome o l'AppID e riprova.")
+                self.status.set("Ricerca Store: nessun risultato.")
+            else:
+                self.store_list.selection_set(0)
+                self.store_list.event_generate("<<ListboxSelect>>")
+                self.status.set(f"Catalogo Steam: {len(self.store_results)} risultati.")
+        except Exception as exc:
+            self._set_store_details(
+                "Impossibile collegarsi al catalogo Steam.\n\n"
+                "Controlla la connessione e riprova. Il servizio di ricerca può cambiare o limitare le richieste.\n\n"
+                f"Dettaglio: {exc}"
+            )
+            self.status.set("Ricerca Store non riuscita.")
+
+    def _set_store_details(self, text):
+        self.store_details.configure(state="normal")
+        self.store_details.delete("1.0", "end")
+        self.store_details.insert("end", text)
+        self.store_details.configure(state="disabled")
+
+    def _selected_store_item(self):
+        selected = self.store_list.curselection()
+        if not selected or selected[0] >= len(self.store_results):
+            return None
+        return self.store_results[selected[0]]
+
+    def show_store_details(self):
+        item = self._selected_store_item()
+        if not item:
+            return
+        appid = str(item.get("id", ""))
+        try:
+            details = self._fetch_store_details(appid)
+            platforms = details.get("platforms", {})
+            platform_text = ", ".join(
+                label for key, label in (("windows", "Windows"), ("linux", "Linux"), ("mac", "macOS"))
+                if platforms.get(key)
+            ) or "Non indicato"
+            genres = ", ".join(g.get("description", "") for g in details.get("genres", [])
+                               if isinstance(g, dict) and g.get("description")) or "Non indicati"
+            developers = ", ".join(details.get("developers", [])) or "Non indicato"
+            release = details.get("release_date", {}).get("date", "Non indicata")
+            description = re.sub(r"<[^>]+>", "", details.get("short_description", "") or "")
+            description = description[:1400]
+            text = (
+                f"{details.get('name', item.get('name', 'Gioco'))}\n"
+                f"Steam AppID: {appid}\n"
+                f"Tipo: {details.get('type', item.get('type', 'app'))}\n"
+                f"Piattaforme dichiarate: {platform_text}\n"
+                f"Generi: {genres}\n"
+                f"Sviluppatore: {developers}\n"
+                f"Uscita: {release}\n\n"
+                f"{description}\n\n"
+                "Compatibilità di mod e script: da verificare per il singolo gioco. "
+                "La scheda Store non garantisce che una mod o uno script Lua funzioni."
+            )
+            self._set_store_details(text)
+        except Exception as exc:
+            self._set_store_details(
+                f"{item.get('name', 'Gioco')}\nSteam AppID: {appid}\n\n"
+                "Dettagli aggiuntivi non disponibili in questo momento.\n"
+                f"{exc}"
+            )
+
+    def open_store_page(self):
+        item = self._selected_store_item()
+        if not item:
+            return messagebox.showinfo(APP, "Seleziona prima un titolo nei risultati.")
+        webbrowser.open(f"https://store.steampowered.com/app/{item.get('id')}/")
+
+    def associate_store_game_folder(self):
+        item = self._selected_store_item()
+        if not item:
+            return messagebox.showinfo(APP, "Cerca e seleziona prima un gioco nello Store.")
+        folder = filedialog.askdirectory(title=f"Seleziona la cartella installata di {item.get('name')}")
+        if not folder:
+            return
+        path = Path(folder).resolve()
+        appid = str(item.get("id"))
+        self.manual_games[appid] = {"name": item.get("name", path.name), "path": str(path)}
+        write_game_library(self.manual_games)
+        self.game_filter.set("")
+        self.scan_games()
+        for index in range(self.game_list.size()):
+            label = self.game_list.get(index)
+            if label in self.game_labels and self.game_labels[label] == item.get("name"):
+                self.game_list.selection_clear(0, "end")
+                self.game_list.selection_set(index)
+                self.game_list.see(index)
+                break
+        self.tabs.select(self.games_tab)
+        self.status.set(f"{item.get('name')} collegato alla Libreria locale.")
 
     def _build_mods(self):
         tk.Label(self.mods_tab, text="MOD MANAGER", bg=COLORS["bg"], fg=COLORS["green"],
