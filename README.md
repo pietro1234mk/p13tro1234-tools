@@ -13,7 +13,7 @@ Applicazione gratuita per **Windows e Linux** con dashboard multicolore **Fusion
 - **ACCENDI / SPEGNI:** sposta i file della mod in un'area locale dell'app e li ripristina quando la riattivi.
 - **DISINSTALLA e BACKUP:** rimuove i soli file registrati dalla app e crea backup ZIP delle mod gestite.
 - **Lua Tools:** importa singoli script o intere cartelle Lua nel catalogo locale. Gli script vengono archiviati, non eseguiti.
-- **Fix manuali:** selezioni tu quali strumenti avviare. Nessun fix viene applicato automaticamente all'apertura.
+- **Fix manuali:** scegli quali strumenti eseguire oppure importa manualmente un pacchetto fix da ZIP/cartella nel gioco selezionato. L'app chiede conferma e non applica fix all'avvio.
 - **Tool Fusion:** avvia in sequenza le scorciatoie selezionate.
 - **Compatibilità:** controlla la presenza dei file registrati e segnala quelli mancanti.
 
@@ -22,7 +22,7 @@ Applicazione gratuita per **Windows e Linux** con dashboard multicolore **Fusion
 - Quando importi una cartella composta solo da file `.lua`, puoi scegliere se archiviarla nel catalogo Lua oppure installarla come mod nel gioco selezionato.
 - Una mod può richiedere una struttura di cartelle o una versione specifica del gioco. La presenza dei file non garantisce che la mod venga caricata correttamente.
 - L'app evita di sovrascrivere file esistenti; quindi non può ripristinare file originali che non ha mai sostituito.
-- I fix sono selezionabili e vengono eseguiti solo su richiesta: non modificano i giochi all'avvio. Le correzioni specifiche dipendono dal gioco; la verifica dell'integrità viene eseguita da Steam.
+- I fix vengono installati solo quando li selezioni e confermi: puoi importarli da ZIP o cartella nel gioco scelto. Non esiste un fix universale: usa pacchetti compatibili con quel gioco e quella versione. La verifica dell'integrità dei file viene eseguita da Steam.
 - La ricerca nello Store usa i servizi JSON del catalogo Steam: richiede Internet e può essere soggetta a modifiche o limitazioni del servizio.
 - L'app non sblocca giochi o DLC, non aggira DRM e non crea cheat universali.
 
