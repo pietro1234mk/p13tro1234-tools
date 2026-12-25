@@ -20,7 +20,7 @@ except ImportError:
     TkBase = tk.Tk
 
 APP = "P13TRO1234 TOOLS"
-VERSION = "1.0.0.0.6"
+VERSION = "1.0.0.0.7"
 DATA = Path.home() / ".p13tro1234-tools"
 MANIFEST = DATA / "mods.json"
 GAME_LIBRARY = DATA / "games.json"
@@ -29,11 +29,11 @@ LUA_DIR = DATA / "lua"
 BACKUPS = DATA / "backups"
 SETTINGS_FILE = DATA / "settings.json"
 COLORS = {
-    "bg": "#090d25", "panel": "#121a3b", "panel2": "#1a2450",
-    "text": "#f4f6ff", "muted": "#aab5dc", "cyan": "#00d9ff",
-    "blue": "#287bff", "purple": "#a020f0", "pink": "#ff3bd4",
-    "green": "#20e070", "orange": "#ff941f", "yellow": "#ffd51c",
-    "red": "#ff4565"
+    "bg": "#10151d", "panel": "#171f2a", "panel2": "#202b39",
+    "text": "#edf2f8", "muted": "#9aa9bb", "cyan": "#70b8ff",
+    "blue": "#367bd6", "purple": "#547fb5", "pink": "#7f9ec5",
+    "green": "#55bd8a", "orange": "#d29b58", "yellow": "#dfc46d",
+    "red": "#d96f79"
 }
 
 
@@ -353,8 +353,8 @@ class App(TkBase):
     def __init__(self):
         super().__init__()
         self.title(f"{APP} — {VERSION}")
-        self.geometry("1120x740")
-        self.minsize(850, 580)
+        self.geometry("1280x820")
+        self.minsize(980, 650)
         self.configure(bg=COLORS["bg"])
         DATA.mkdir(parents=True, exist_ok=True)
         LUA_DIR.mkdir(parents=True, exist_ok=True)
@@ -449,19 +449,16 @@ class App(TkBase):
         for widget in getattr(self, "translatable_widgets", []):
             try:
                 if widget.winfo_exists():
-                    widget.configure(text=self.tr(widget._p13tro_text))
+                    original = getattr(widget, "_p13tro_text", None)
+                    if original is not None:
+                        if widget in self.page_buttons.values():
+                            frame = next((p for p, b in self.page_buttons.items() if b is widget), None)
+                            symbol = self.nav_icons.get(frame, "")
+                            widget.configure(text=f"{symbol}   {self.tr(original)}")
+                        else:
+                            widget.configure(text=self.tr(original))
             except (tk.TclError, AttributeError):
                 pass
-        for frame, title in getattr(self, "tab_titles", []):
-            try:
-                self.tabs.tab(frame, text=self.tr(title))
-            except tk.TclError:
-                pass
-        if hasattr(self, "wallpaper_status"):
-            label_text = (f"Sfondo selezionato: {Path(self.wallpaper_path).name}"
-                          if self.wallpaper_path and Path(self.wallpaper_path).is_file()
-                          else self.tr("Nessuna immagine selezionata."))
-            self.wallpaper_status.configure(text=label_text)
         self.save_settings()
 
     def choose_wallpaper(self):
@@ -540,31 +537,78 @@ class App(TkBase):
         return frame
 
     def _build(self):
-        header = tk.Frame(self, bg=COLORS["bg"], padx=16, pady=12)
-        header.pack(fill="x")
-        self._label(header, text="🎮  P13TRO1234 TOOLS", bg=COLORS["bg"], fg=COLORS["cyan"],
-                 font=("TkDefaultFont", 20, "bold")).pack(side="left")
-        self._label(header, text=f"FUSIONE TOOLS  •  v{VERSION}", bg=COLORS["bg"],
-                 fg=COLORS["pink"], font=("TkDefaultFont", 11, "bold")).pack(side="right")
-        self.tabs = ttk.Notebook(self)
-        self.tabs.pack(fill="both", expand=True, padx=12, pady=6)
-        self.home = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.games_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.store_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.mods_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.lua_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.fusion_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.fix_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.compat_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.settings_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
-        self.page_frames = [self.home, self.games_tab, self.store_tab, self.mods_tab, self.lua_tab,
-                            self.fusion_tab, self.fix_tab, self.compat_tab, self.settings_tab]
-        for frame, title in [(self.home, "Home"), (self.games_tab, "Libreria"),
-                             (self.store_tab, "Game Store"), (self.mods_tab, "Mod Manager"), (self.lua_tab, "Lua Tools"),
-                             (self.fusion_tab, "Tool Fusion"), (self.fix_tab, "Fix & Utilities"),
-                             (self.compat_tab, "Compatibilità"), (self.settings_tab, "Impostazioni")]:
-            self.tabs.add(frame, text=self.tr(title))
+        shell = tk.Frame(self, bg=COLORS["bg"])
+        shell.pack(fill="both", expand=True)
+
+        sidebar = tk.Frame(shell, bg="#121923", width=226, padx=14, pady=14)
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+
+        brand = tk.Frame(sidebar, bg="#121923")
+        brand.pack(fill="x", pady=(2, 20))
+        self._label(brand, text="P13TRO", bg="#121923", fg=COLORS["cyan"],
+                    font=("TkDefaultFont", 20, "bold")).pack(anchor="w")
+        self._label(brand, text="TOOLS  /  GAME HUB", bg="#121923", fg=COLORS["muted"],
+                    font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(1, 0))
+        tk.Frame(sidebar, bg="#2b3848", height=1).pack(fill="x", pady=(0, 14))
+
+        self._label(sidebar, text="WORKSPACE", bg="#121923", fg=COLORS["muted"],
+                    font=("TkDefaultFont", 8, "bold")).pack(anchor="w", pady=(0, 8))
+
+        self.tabs = tk.Frame(shell, bg=COLORS["bg"])
+        self.tabs.pack(side="left", fill="both", expand=True, padx=(8, 14), pady=(12, 8))
+
+        self.home = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+        self.store_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+        self.games_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+        self.mods_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+        self.lua_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+        self.fix_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+        self.compat_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+        self.fusion_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+        self.settings_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=18, pady=18)
+
+        self.page_frames = [self.home, self.store_tab, self.games_tab, self.mods_tab, self.lua_tab,
+                            self.fix_tab, self.compat_tab, self.fusion_tab, self.settings_tab]
+        navigation = [
+            (self.home, "Home", "⌂"),
+            (self.store_tab, "Game Store", "▦"),
+            (self.games_tab, "Libreria", "▣"),
+            (self.mods_tab, "Mod Manager", "◇"),
+            (self.lua_tab, "Lua Tools", "⌘"),
+            (self.fix_tab, "Fix & Utilities", "⚙"),
+            (self.compat_tab, "Compatibilità", "✓"),
+            (self.fusion_tab, "Tool Fusion", "✦"),
+            (self.settings_tab, "Impostazioni", "⚑"),
+        ]
+        self.tab_titles = []
+        self.page_buttons = {}
+        self.nav_icons = {}
+        for frame, title, symbol in navigation:
+            button = tk.Button(
+                sidebar, text=f"{symbol}   {self.tr(title)}",
+                command=lambda page=frame: self.show_page(page),
+                bg="#121923", fg=COLORS["muted"], activebackground=COLORS["panel2"],
+                activeforeground=COLORS["text"], relief="flat", bd=0, anchor="w",
+                padx=10, pady=10, font=("TkDefaultFont", 10, "bold"), cursor="hand2"
+            )
+            button.pack(fill="x", pady=2)
+            button._p13tro_text = title
+            self.translatable_widgets.append(button)
+            self.page_buttons[frame] = button
+            self.nav_icons[frame] = symbol
             self.tab_titles.append((frame, title))
+            frame.place(x=0, y=0, relwidth=1, relheight=1)
+
+        tk.Frame(sidebar, bg="#2b3848", height=1).pack(fill="x", pady=(16, 10))
+        self._label(sidebar, text="WINDOWS  •  LINUX", bg="#121923", fg=COLORS["green"],
+                    font=("TkDefaultFont", 8, "bold")).pack(anchor="w")
+        self._label(sidebar, text=f"VERSION  {VERSION}", bg="#121923", fg=COLORS["muted"],
+                    font=("TkDefaultFont", 8)).pack(anchor="w", pady=(3, 0))
+        self._label(sidebar, text="Dati e preferenze salvati in locale.",
+                    bg="#121923", fg=COLORS["muted"], wraplength=185,
+                    justify="left", font=("TkDefaultFont", 8)).pack(side="bottom", anchor="w", pady=(8, 0))
+
         self._build_home()
         self._build_games()
         self._build_store()
@@ -574,10 +618,25 @@ class App(TkBase):
         self._build_fix()
         self._build_compat()
         self._build_settings()
-        footer = tk.Frame(self, bg=COLORS["panel"], padx=12, pady=7)
+
+        footer = tk.Frame(self, bg="#17212c", padx=14, pady=7)
         footer.pack(fill="x", side="bottom")
-        self._label(footer, textvariable=self.status, bg=COLORS["panel"], fg=COLORS["green"],
-                 anchor="w").pack(fill="x")
+        self._label(footer, textvariable=self.status, bg="#17212c",
+                    fg=COLORS["green"], anchor="w").pack(fill="x")
+        self.show_page(self.home)
+
+    def show_page(self, frame):
+        if frame not in self.page_frames:
+            return
+        frame.tkraise()
+        self.active_page = frame
+        for page, button in self.page_buttons.items():
+            selected = page is frame
+            button.configure(
+                bg=COLORS["panel2"] if selected else "#121923",
+                fg=COLORS["cyan"] if selected else COLORS["muted"],
+                activebackground=COLORS["panel2"]
+            )
 
     def _build_home(self):
         # Home scrollabile: dashboard, collegamenti rapidi e diagnostica locale.
@@ -663,7 +722,7 @@ class App(TkBase):
                      font=("TkDefaultFont", 13, "bold")).pack(anchor="w")
             self._label(card, text=desc, bg=COLORS["panel"], fg=COLORS["text"],
                      wraplength=220, justify="left").pack(anchor="w", pady=9)
-            self._button(card, "APRI", lambda t=target: self.tabs.select(t), color).pack(anchor="w")
+            self._button(card, "APRI", lambda t=target: self.show_page(t), color).pack(anchor="w")
         for col in range(3):
             grid.columnconfigure(col, weight=1)
         for row in range((len(cards) + 2) // 3):
@@ -790,7 +849,7 @@ class App(TkBase):
         self._button(buttons, "APRI PAGINA STEAM", self.open_store_page, COLORS["blue"]).pack(side="left")
         self._button(buttons, "COLLEGA CARTELLA INSTALLATA", self.associate_store_game_folder,
                      COLORS["green"]).pack(side="left", padx=8)
-        self._button(buttons, "APRI LIBRERIA LOCALE", lambda: self.tabs.select(self.games_tab),
+        self._button(buttons, "APRI LIBRERIA LOCALE", lambda: self.show_page(self.games_tab),
                      COLORS["orange"]).pack(side="left")
         self.store_drop_zone = self._label(
             self.store_tab,
@@ -944,7 +1003,7 @@ class App(TkBase):
                 self.game_list.selection_set(index)
                 self.game_list.see(index)
                 break
-        self.tabs.select(self.games_tab)
+        self.show_page(self.games_tab)
         self.status.set(f"{item.get('name')} collegato alla Libreria locale.")
 
     def _build_mods(self):
@@ -1099,12 +1158,12 @@ class App(TkBase):
         # Fusione delle aree interne compatibili: ogni voce apre una funzione reale dell'app.
         # Non vengono incorporati né eseguiti software di terze parti.
         choices = [
-            ("DDI Tools · Diagnostica", lambda: (self.tabs.select(self.home), self.refresh_home_diagnostics())),
-            ("Lua Tools · Catalogo script", lambda: self.tabs.select(self.lua_tab)),
-            ("Steam Tools · Game Store", lambda: self.tabs.select(self.store_tab)),
-            ("Steam Tools · Libreria giochi", lambda: self.tabs.select(self.games_tab)),
-            ("Project Light · Fix manuali", lambda: self.tabs.select(self.fix_tab)),
-            ("Mod Manager · Gestione mod", lambda: self.tabs.select(self.mods_tab)),
+            ("DDI Tools · Diagnostica", lambda: (self.show_page(self.home), self.refresh_home_diagnostics())),
+            ("Lua Tools · Catalogo script", lambda: self.show_page(self.lua_tab)),
+            ("Steam Tools · Game Store", lambda: self.show_page(self.store_tab)),
+            ("Steam Tools · Libreria giochi", lambda: self.show_page(self.games_tab)),
+            ("Project Light · Fix manuali", lambda: self.show_page(self.fix_tab)),
+            ("Mod Manager · Gestione mod", lambda: self.show_page(self.mods_tab)),
             ("Backup · Archivio", lambda: self.open_path(BACKUPS)),
             ("Cartella dati P13TRO", lambda: self.open_path(DATA)),
         ]
@@ -1147,6 +1206,56 @@ class App(TkBase):
                      self.install_zip, COLORS["green"]).pack(anchor="w", pady=4)
         self._button(self.fix_tab, "INSTALLA FIX DA CARTELLA NEL GIOCO SELEZIONATO",
                      self.import_folder_dialog, COLORS["orange"]).pack(anchor="w", pady=4)
+
+        self._button(self.fix_tab, "DIAGNOSTICA STEAM", self.steam_diagnostics,
+                     COLORS["blue"]).pack(anchor="w", pady=(12, 4))
+        self._button(self.fix_tab, "APRI IMPOSTAZIONI DOWNLOAD STEAM",
+                     self.open_steam_download_settings, COLORS["purple"]).pack(anchor="w", pady=4)
+
+    def steam_diagnostics(self):
+        roots = steam_roots()
+        report = ["DIAGNOSTICA STEAM", ""]
+        if not roots:
+            report.append("Steam non è stato rilevato nei percorsi standard.")
+        else:
+            report.append(f"Installazioni Steam trovate: {len(roots)}")
+            for root in roots:
+                report.append(f"\\nCartella: {root}")
+                report.append(f"steamapps: {'OK' if (root / 'steamapps').is_dir() else 'MANCANTE'}")
+                try:
+                    usage = shutil.disk_usage(root)
+                    free_gb = usage.free / (1024 ** 3)
+                    report.append(f"Spazio libero sul disco: {free_gb:.1f} GB")
+                except OSError:
+                    report.append("Spazio libero: non disponibile")
+        running = False
+        try:
+            if sys.platform == "win32":
+                result = subprocess.run(["tasklist", "/FI", "IMAGENAME eq steam.exe"],
+                                        capture_output=True, text=True, timeout=5)
+                running = "steam.exe" in result.stdout.casefold()
+            elif sys.platform.startswith("linux"):
+                result = subprocess.run(["pgrep", "-x", "steam"],
+                                        capture_output=True, text=True, timeout=5)
+                running = result.returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            pass
+        report.append(f"\\nProcesso Steam: {'in esecuzione' if running else 'non rilevato'}")
+        report.append("\\nQuesto controllo è di sola lettura: non elimina cache e non modifica file.")
+        messagebox.showinfo("Diagnostica Steam", "\\n".join(report))
+        self.status.set("Diagnostica Steam completata (sola lettura).")
+
+    def open_steam_download_settings(self):
+        try:
+            if sys.platform == "win32":
+                os.startfile("steam://open/settings/downloads")
+            elif sys.platform.startswith("linux"):
+                subprocess.Popen(["xdg-open", "steam://open/settings/downloads"])
+            else:
+                webbrowser.open("steam://open/settings/downloads")
+            self.status.set("Aperta la sezione Download di Steam.")
+        except Exception as exc:
+            messagebox.showerror(APP, f"Impossibile aprire le impostazioni Download di Steam: {exc}")
 
     def _build_compat(self):
         self._label(self.compat_tab, text="CONTROLLO COMPATIBILITÀ", bg=COLORS["bg"],
