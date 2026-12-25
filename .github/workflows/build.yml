@@ -34,7 +34,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y python3-tk tk
       - name: Install build tools
-        run: python -m pip install --upgrade pip pyinstaller tkinterdnd2
+        run: python -m pip install --upgrade pip pyinstaller tkinterdnd2 Pillow
       - name: Check Python syntax
         run: python -m py_compile src/p13tro_tools.py
       - name: Build application
