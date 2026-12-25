@@ -1,6 +1,11 @@
 # P13TRO1234 TOOLS
 
-Applicazione gratuita **solo per Windows e Linux**. La versione **1.0.0.0.6** integra in un unico menu le aree compatibili DDI Tools, Lua Tools, Steam Tools e Project Light, con dashboard multicolore **Fusione Tools**.
+Applicazione gratuita **solo per Windows e Linux**. La versione 1.0.0.0.7 usa i moduli già presenti nel progetto come base; non incorpora copie dei programmi esterni. La versione **1.0.0.0.7** integra in un unico menu le aree compatibili DDI Tools, Lua Tools, Steam Tools e Project Light, con dashboard multicolore **Fusione Tools**.
+
+## Interfaccia
+
+- **Navigazione laterale** ispirata all'organizzazione di SteamTools, con pagine Home, Game Store, Libreria, Mod Manager, Lua Tools, Fix, Compatibilità, Tool Fusion e Impostazioni.
+- **Moduli del progetto riutilizzati:** il catalogo Lua online già presente, la libreria giochi, la gestione mod, i backup e la diagnostica restano implementati nel codice di P13TRO1234 TOOLS. Le funzioni esterne vengono integrate come comportamenti compatibili, non copiando codice senza autorizzazione.
 
 ## Personalizzazione e lingue
 
