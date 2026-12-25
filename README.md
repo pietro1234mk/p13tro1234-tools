@@ -1,10 +1,10 @@
 # P13TRO1234 TOOLS
 
-Applicazione gratuita **solo per Windows e Linux**. La versione **1.0.0.0.4** integra in un unico menu le aree compatibili DDI Tools, Lua Tools, Steam Tools e Project Light, con dashboard multicolore **Fusione Tools**.
+Applicazione gratuita **solo per Windows e Linux**. La versione **1.0.0.0.5** integra in un unico menu le aree compatibili DDI Tools, Lua Tools, Steam Tools e Project Light, con dashboard multicolore **Fusione Tools**.
 
 ## Funzioni
 
-- **Game Store:** cerca il catalogo Steam per nome o AppID, mostra schede con dettagli e apre la pagina ufficiale del gioco.
+- **Game Store:** cerca il catalogo Steam per nome o AppID, mostra schede con dettagli e apre la pagina ufficiale del gioco. Non scarica giochi.
 - **Libreria Giochi:** rileva i giochi Steam installati, mostra il relativo AppID e permette di cercare per nome o ID.
 - **Collega gioco:** associa un risultato dello Store alla cartella di installazione già presente sul computer; i giochi non vengono scaricati dall'app.
 - **Giochi non Steam:** aggiungi manualmente un gioco scegliendo la sua cartella; puoi anche associargli uno Steam AppID.
@@ -12,9 +12,9 @@ Applicazione gratuita **solo per Windows e Linux**. La versione **1.0.0.0.4** in
 - **Mod Manager:** importa ZIP o cartelle nel gioco selezionato; controlla i percorsi e non sovrascrive i file già esistenti.
 - **ACCENDI / SPEGNI:** sposta i file della mod in un'area locale dell'app e li ripristina quando la riattivi.
 - **DISINSTALLA e BACKUP:** rimuove i soli file registrati dalla app e crea backup ZIP delle mod gestite.
-- **Lua Tools:** importa singoli script o intere cartelle Lua nel catalogo locale. Gli script vengono archiviati, non eseguiti.
+- **Lua Tools Online:** cerca repository Lua pubblici su GitHub, mostra la licenza dichiarata e scarica i file `.lua` nel catalogo locale. Il download richiede conferma; gli script vengono archiviati e non eseguiti.
 - **Fix manuali:** scegli quali strumenti eseguire oppure importa manualmente un pacchetto fix da ZIP/cartella nel gioco selezionato. L'app chiede conferma e non applica fix all'avvio.
-- **Tool Fusion 1.0.0.0.4:** menu unificato con collegamenti funzionanti a diagnostica DDI, catalogo Lua, Game Store e libreria Steam, fix manuali Project Light, Mod Manager e backup. Le voci aprono le funzioni interne corrispondenti; non sono copie o integrazioni binarie dei software originali.
+- **Tool Fusion 1.0.0.0.5:** menu unificato con collegamenti funzionanti a diagnostica DDI, catalogo Lua, Game Store e libreria Steam, fix manuali Project Light, Mod Manager e backup. Le voci aprono le funzioni interne corrispondenti; non sono copie o integrazioni binarie dei software originali.
 - **Compatibilità:** controlla la presenza dei file registrati e segnala quelli mancanti.
 
 ## Importante
