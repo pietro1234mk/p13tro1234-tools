@@ -20,7 +20,7 @@ except ImportError:
     TkBase = tk.Tk
 
 APP = "P13TRO1234 TOOLS"
-VERSION = "1.0.0.0.4"
+VERSION = "1.0.0.0.5"
 DATA = Path.home() / ".p13tro1234-tools"
 MANIFEST = DATA / "mods.json"
 GAME_LIBRARY = DATA / "games.json"
@@ -574,17 +574,131 @@ class App(TkBase):
         self._button(row, "DISINSTALLA", self.uninstall_mod, COLORS["red"]).pack(side="left", padx=7)
 
     def _build_lua(self):
-        tk.Label(self.lua_tab, text="LUA TOOLS", bg=COLORS["bg"], fg=COLORS["orange"],
+        tk.Label(self.lua_tab, text="LUA TOOLS · ONLINE LIBRARY", bg=COLORS["bg"], fg=COLORS["orange"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
-        tk.Label(self.lua_tab, text="Catalogo locale: gli script vengono archiviati, non eseguiti dall'app.",
-                 bg=COLORS["bg"], fg=COLORS["muted"]).pack(anchor="w", pady=5)
+        tk.Label(
+            self.lua_tab,
+            text="Cerca progetti Lua pubblici su GitHub e importa automaticamente i file .lua. "
+                 "Sono mostrati solo repository con licenza dichiarata. Gli script vengono archiviati, "
+                 "mai eseguiti automaticamente.",
+            bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950, justify="left"
+        ).pack(anchor="w", pady=5)
+        search = tk.Frame(self.lua_tab, bg=COLORS["bg"]); search.pack(fill="x", pady=5)
+        self.lua_online_query = tk.StringVar()
+        entry = tk.Entry(search, textvariable=self.lua_online_query, bg=COLORS["panel"], fg="white",
+                         insertbackground="white", relief="flat")
+        entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        entry.bind("<Return>", lambda _event: self.search_lua_online())
+        self._button(search, "CERCA LUA ONLINE", self.search_lua_online, COLORS["pink"]).pack(side="left")
+        self.lua_online_list = tk.Listbox(self.lua_tab, bg=COLORS["panel"], fg=COLORS["text"],
+                                          selectbackground=COLORS["purple"], relief="flat", height=7)
+        self.lua_online_list.pack(fill="both", expand=True, pady=5)
+        online_actions = tk.Frame(self.lua_tab, bg=COLORS["bg"]); online_actions.pack(fill="x")
+        self._button(online_actions, "SCARICA SCRIPT SELEZIONATI", self.download_selected_lua_repo,
+                     COLORS["green"]).pack(side="left")
+        tk.Label(self.lua_tab, text="LIBRERIA LUA LOCALE", bg=COLORS["bg"], fg=COLORS["cyan"],
+                 font=("TkDefaultFont", 11, "bold")).pack(anchor="w", pady=(9, 2))
         self.lua_list = tk.Listbox(self.lua_tab, bg=COLORS["panel"], fg=COLORS["text"],
-                                   selectbackground=COLORS["purple"], relief="flat")
-        self.lua_list.pack(fill="both", expand=True, pady=8)
+                                   selectbackground=COLORS["purple"], relief="flat", height=6)
+        self.lua_list.pack(fill="both", expand=True, pady=5)
         row = tk.Frame(self.lua_tab, bg=COLORS["bg"]); row.pack(fill="x")
         self._button(row, "IMPORTA SCRIPT LUA", self.import_lua, COLORS["orange"]).pack(side="left")
         self._button(row, "IMPORTA CARTELLA LUA", self.import_lua_folder_dialog, COLORS["purple"]).pack(side="left", padx=8)
         self._button(row, "APRI CARTELLA LUA", lambda: self.open_path(LUA_DIR), COLORS["blue"]).pack(side="left")
+
+    def search_lua_online(self):
+        query = self.lua_online_query.get().strip()
+        if not query:
+            return messagebox.showinfo(APP, "Scrivi il nome del gioco o una parola chiave Lua.")
+        self.lua_online_list.delete(0, "end")
+        self.lua_online_results = []
+        self.lua_online_list.insert("end", "Ricerca repository pubblici...")
+        self.update_idletasks()
+        try:
+            url = "https://api.github.com/search/repositories?" + urlencode({
+                "q": query + " language:Lua", "sort": "stars", "order": "desc", "per_page": 20
+            })
+            request = Request(url, headers={"User-Agent": "P13TRO1234-TOOLS/1.0",
+                                            "Accept": "application/vnd.github+json"})
+            with urlopen(request, timeout=15) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            self.lua_online_list.delete(0, "end")
+            for item in payload.get("items", []):
+                license_info = item.get("license") or {}
+                license_id = license_info.get("spdx_id", "")
+                full_name = item.get("full_name", "")
+                branch = item.get("default_branch") or "main"
+                if not full_name or not license_id or license_id in ("NOASSERTION", "NONE"):
+                    continue
+                self.lua_online_results.append({
+                    "full_name": full_name, "license": license_id, "branch": branch,
+                    "description": item.get("description") or "Nessuna descrizione"
+                })
+            for item in self.lua_online_results:
+                self.lua_online_list.insert(
+                    "end", f"{item['full_name']}  ·  {item['license']}  ·  {item['description'][:65]}"
+                )
+            if not self.lua_online_results:
+                self.lua_online_list.insert("end", "Nessun repository con licenza dichiarata trovato.")
+            self.status.set(f"Catalogo Lua online: {len(self.lua_online_results)} risultati.")
+        except Exception as exc:
+            self.lua_online_list.delete(0, "end")
+            self.lua_online_list.insert("end", "Ricerca non disponibile. Controlla la connessione.")
+            self.status.set("Ricerca Lua online non riuscita.")
+            messagebox.showerror(APP, f"Ricerca Lua online non riuscita: {exc}")
+
+    def download_selected_lua_repo(self):
+        selection = self.lua_online_list.curselection()
+        if not selection or selection[0] >= len(getattr(self, "lua_online_results", [])):
+            return messagebox.showinfo(APP, "Seleziona un repository valido dai risultati.")
+        item = self.lua_online_results[selection[0]]
+        if not messagebox.askyesno(
+            APP, f"Scaricare i file .lua da {item['full_name']}?\nLicenza dichiarata: {item['license']}\n"
+                 "I file saranno solo archiviati e non verranno eseguiti."
+        ):
+            return
+        owner, name = item["full_name"].split("/", 1)
+        url = f"https://codeload.github.com/{owner}/{name}/zip/refs/heads/{item['branch']}"
+        added = []
+        try:
+            import io
+            request = Request(url, headers={"User-Agent": "P13TRO1234-TOOLS/1.0"})
+            with urlopen(request, timeout=30) as response:
+                data = response.read(25 * 1024 * 1024 + 1)
+            if len(data) > 25 * 1024 * 1024:
+                raise ValueError("Repository troppo grande: limite download 25 MB.")
+            destination = LUA_DIR / re.sub(r"[^A-Za-z0-9_-]", "_", item["full_name"])
+            destination.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                entries = [info for info in archive.infolist()
+                           if not info.is_dir() and info.filename.casefold().endswith(".lua")
+                           and info.file_size <= 2 * 1024 * 1024]
+                if not entries:
+                    raise ValueError("Il repository non contiene file .lua scaricabili.")
+                for info in entries:
+                    parts = Path(info.filename).parts
+                    relative_parts = parts[1:] if len(parts) > 1 else parts
+                    if not relative_parts or any(part in ("..", "") for part in relative_parts):
+                        continue
+                    target = destination.joinpath(*relative_parts)
+                    if not inside(target, destination) or target.exists():
+                        continue
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.open(info) as source, target.open("xb") as output:
+                        shutil.copyfileobj(source, output)
+                    added.append(target)
+            if not added:
+                raise ValueError("Nessun nuovo script importato: i file potrebbero essere già presenti.")
+            self.refresh_lua()
+            self.status.set(f"Scaricati {len(added)} file Lua da {item['full_name']}.")
+            messagebox.showinfo(APP, f"Importati {len(added)} script Lua. Non sono stati eseguiti.")
+        except Exception as exc:
+            for path in added:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            messagebox.showerror(APP, f"Download Lua non riuscito: {exc}")
 
     def _build_fusion(self):
         tk.Label(self.fusion_tab, text="TOOL FUSION", bg=COLORS["bg"], fg=COLORS["yellow"],
