@@ -236,6 +236,42 @@ TRANSLATIONS = {
     }
 }
 
+
+TRANSLATIONS["English"].update({
+    "FUSIONE TOOLS": "TOOLS FUSION",
+    "Controlli locali: non modifica i giochi né installa fix.": "Local checks: does not modify games or install fixes.",
+    "La tua libreria locale: cerca per nome o AppID, aggiungi giochi e seleziona un gioco prima di importare mod o Lua.": "Your local library: search by name or AppID, add games, and select one before importing mods or Lua.",
+    "TRASCINA QUI UNA CARTELLA CON FILE MOD / LUA O UN ARCHIVIO ZIP": "DROP A FOLDER WITH MOD / LUA FILES OR A ZIP ARCHIVE HERE",
+    "Cerca nel catalogo Steam per nome o AppID e consulta la scheda del gioco. ": "Search the Steam catalog by name or AppID and view game details. ",
+    "Cerca gioco / AppID:": "Search game / AppID:",
+    "TRASCINA QUI UNA CARTELLA MOD / LUA O UNO ZIP — seleziona prima il gioco nella Libreria locale": "DROP A MOD / LUA FOLDER OR ZIP HERE — select the game in the local Library first",
+    "Prima collega la cartella del gioco e selezionalo nella Libreria locale. Poi puoi trascinare qui ": "First link the game folder and select it in the local Library. Then drop files here: ",
+    "MOD MANAGER": "MOD MANAGER",
+    "Le mod vengono installate solo nei giochi selezionati. I file già esistenti non vengono sovrascritti.": "Mods are installed only in the selected game. Existing files are never overwritten.",
+    "Cerca progetti Lua pubblici su GitHub e importa automaticamente i file .lua. ": "Search public Lua projects on GitHub and import .lua files. ",
+    "Fusione delle funzioni compatibili DDI Tools, Lua Tools, Steam Tools e Project Light. Seleziona le aree da aprire; non incorpora né modifica software di terze parti.": "Fusion of compatible DDI Tools, Lua Tools, Steam Tools and Project Light functions. Select areas to open; third-party software is not embedded or modified.",
+    "Scegli manualmente un fix oppure importa un pacchetto ZIP/cartella nel gioco selezionato. Nessun fix viene applicato all'avvio senza il tuo comando.": "Choose a fix manually or import a ZIP/folder package into the selected game. No fix is applied at startup without your command.",
+    "Lingua:": "Language:",
+    "Le modifiche vengono salvate sul computer e applicate al riavvio.": "Changes are saved on this computer and applied after restart.",
+    "Scegli un'immagine dal tuo computer (PNG, JPG, GIF, BMP o WebP). Il percorso viene salvato solo sul tuo dispositivo.": "Choose an image from your computer (PNG, JPG, GIF, BMP or WebP). Its path is stored only on this device.",
+    "Lingua e sfondo sono salvati in un file settings.json nella cartella dati locale dell'app. L'immagine non viene caricata online.": "Language and background are saved in settings.json in the app's local data folder. The image is not uploaded.",
+    "Nessuna immagine selezionata.": "No image selected.",
+    "DDI Tools · Diagnostica": "DDI Tools · Diagnostics",
+    "Lua Tools · Catalogo script": "Lua Tools · Script catalog",
+    "Steam Tools · Game Store": "Steam Tools · Game Store",
+    "Steam Tools · Libreria giochi": "Steam Tools · Game library",
+    "Project Light · Fix manuali": "Project Light · Manual fixes",
+    "Mod Manager · Gestione mod": "Mod Manager · Mod management",
+    "Backup · Archivio": "Backup · Archive",
+    "Cartella dati P13TRO": "P13TRO data folder",
+    "Rileva di nuovo i giochi Steam": "Rescan Steam games",
+    "Apri Steam": "Open Steam",
+    "Guida verifica / riparazione file tramite Steam": "Steam file verification / repair guide",
+    "Apri cartella backup": "Open backup folder",
+    "Apri catalogo Lua": "Open Lua catalog",
+    "Apri cartella dati dell'app": "Open app data folder"
+});
+
 def read_settings():
     try:
         value = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
@@ -370,7 +406,7 @@ class App(TkBase):
 
     def tr(self, text):
         language = self.language_name.get() if hasattr(self, "language_name") else "Italiano"
-        return TRANSLATIONS.get(language, {}).get(text, text)
+        return TRANSLATIONS.get(language, {}).get(text, TRANSLATIONS["English"].get(text, text))
 
     def _label(self, parent, **kwargs):
         original = kwargs.get("text")
@@ -421,6 +457,11 @@ class App(TkBase):
                 self.tabs.tab(frame, text=self.tr(title))
             except tk.TclError:
                 pass
+        if hasattr(self, "wallpaper_status"):
+            label_text = (f"Sfondo selezionato: {Path(self.wallpaper_path).name}"
+                          if self.wallpaper_path and Path(self.wallpaper_path).is_file()
+                          else self.tr("Nessuna immagine selezionata."))
+            self.wallpaper_status.configure(text=label_text)
         self.save_settings()
 
     def choose_wallpaper(self):
@@ -456,7 +497,7 @@ class App(TkBase):
             for frame in self.page_frames:
                 label = self._wallpaper_labels.get(frame)
                 if label is None or not label.winfo_exists():
-                    label = tk.Label(frame, bd=0, highlightthickness=0)
+                    label = self._label(frame, bd=0, highlightthickness=0)
                     label.place(x=0, y=0, relwidth=1, relheight=1)
                     self._wallpaper_labels[frame] = label
 
@@ -479,7 +520,7 @@ class App(TkBase):
                         pass
 
                 frame.bind("<Configure>", resize_background, add="+")
-                frame.after_idle(lambda f=frame: resize_background(
+                frame.after_idle(lambda f=frame, cb=resize_background: cb(
                     type("ResizeEvent", (), {"width": max(2, f.winfo_width()), "height": max(2, f.winfo_height())})()
                 ))
             if hasattr(self, "wallpaper_status"):
@@ -494,16 +535,16 @@ class App(TkBase):
     def _panel(self, parent, title, accent):
         frame = tk.Frame(parent, bg=COLORS["panel"], highlightbackground=accent,
                          highlightthickness=1, padx=12, pady=10)
-        tk.Label(frame, text=title, bg=COLORS["panel"], fg=accent,
+        self._label(frame, text=title, bg=COLORS["panel"], fg=accent,
                  font=("TkDefaultFont", 13, "bold")).pack(anchor="w", pady=(0, 7))
         return frame
 
     def _build(self):
         header = tk.Frame(self, bg=COLORS["bg"], padx=16, pady=12)
         header.pack(fill="x")
-        tk.Label(header, text="🎮  P13TRO1234 TOOLS", bg=COLORS["bg"], fg=COLORS["cyan"],
+        self._label(header, text="🎮  P13TRO1234 TOOLS", bg=COLORS["bg"], fg=COLORS["cyan"],
                  font=("TkDefaultFont", 20, "bold")).pack(side="left")
-        tk.Label(header, text=f"FUSIONE TOOLS  •  v{VERSION}", bg=COLORS["bg"],
+        self._label(header, text=f"FUSIONE TOOLS  •  v{VERSION}", bg=COLORS["bg"],
                  fg=COLORS["pink"], font=("TkDefaultFont", 11, "bold")).pack(side="right")
         self.tabs = ttk.Notebook(self)
         self.tabs.pack(fill="both", expand=True, padx=12, pady=6)
@@ -535,7 +576,7 @@ class App(TkBase):
         self._build_settings()
         footer = tk.Frame(self, bg=COLORS["panel"], padx=12, pady=7)
         footer.pack(fill="x", side="bottom")
-        tk.Label(footer, textvariable=self.status, bg=COLORS["panel"], fg=COLORS["green"],
+        self._label(footer, textvariable=self.status, bg=COLORS["panel"], fg=COLORS["green"],
                  anchor="w").pack(fill="x")
 
     def _build_home(self):
@@ -563,9 +604,9 @@ class App(TkBase):
         canvas.bind_all("<Button-4>", lambda _event: canvas.yview_scroll(-1, "units"))
         canvas.bind_all("<Button-5>", lambda _event: canvas.yview_scroll(1, "units"))
 
-        tk.Label(content, text="FUSIONE TOOLS", bg=COLORS["bg"], fg=COLORS["yellow"],
+        self._label(content, text="FUSIONE TOOLS", bg=COLORS["bg"], fg=COLORS["yellow"],
                  font=("TkDefaultFont", 25, "bold")).pack(anchor="w")
-        tk.Label(content, text="Centro di controllo per giochi, mod, script Lua e utilità.",
+        self._label(content, text="Centro di controllo per giochi, mod, script Lua e utilità.",
                  bg=COLORS["bg"], fg=COLORS["muted"]).pack(anchor="w", pady=(0, 12))
 
         diag = self._panel(content, "DIAGNOSTICA SISTEMA", COLORS["cyan"])
@@ -586,10 +627,10 @@ class App(TkBase):
         for index, (key, label) in enumerate(diagnostics):
             cell = tk.Frame(diag_grid, bg=COLORS["panel2"], padx=9, pady=8)
             cell.grid(row=index // 4, column=index % 4, sticky="nsew", padx=4, pady=4)
-            tk.Label(cell, text=label, bg=COLORS["panel2"], fg=COLORS["muted"],
+            self._label(cell, text=label, bg=COLORS["panel2"], fg=COLORS["muted"],
                      font=("TkDefaultFont", 9, "bold")).pack(anchor="w")
             self.diag_vars[key] = tk.StringVar(value="In attesa…")
-            tk.Label(cell, textvariable=self.diag_vars[key], bg=COLORS["panel2"],
+            self._label(cell, textvariable=self.diag_vars[key], bg=COLORS["panel2"],
                      fg=COLORS["text"], font=("TkDefaultFont", 10, "bold"),
                      wraplength=175, justify="left").pack(anchor="w", pady=(4, 0))
         for col in range(4):
@@ -598,10 +639,10 @@ class App(TkBase):
         diag_actions.pack(fill="x", pady=(7, 0))
         self._button(diag_actions, "AGGIORNA DIAGNOSTICA", self.refresh_home_diagnostics,
                      COLORS["blue"]).pack(side="left")
-        tk.Label(diag_actions, text="Controlli locali: non modifica i giochi né installa fix.",
+        self._label(diag_actions, text="Controlli locali: non modifica i giochi né installa fix.",
                  bg=COLORS["panel"], fg=COLORS["muted"]).pack(side="left", padx=10)
 
-        tk.Label(content, text="ACCESSO RAPIDO", bg=COLORS["bg"], fg=COLORS["pink"],
+        self._label(content, text="ACCESSO RAPIDO", bg=COLORS["bg"], fg=COLORS["pink"],
                  font=("TkDefaultFont", 14, "bold")).pack(anchor="w", pady=(2, 6))
         grid = tk.Frame(content, bg=COLORS["bg"])
         grid.pack(fill="both", expand=True)
@@ -618,9 +659,9 @@ class App(TkBase):
             card = tk.Frame(grid, bg=COLORS["panel"], highlightbackground=color,
                             highlightthickness=2, padx=14, pady=13)
             card.grid(row=index // 3, column=index % 3, sticky="nsew", padx=6, pady=6)
-            tk.Label(card, text=title, bg=COLORS["panel"], fg=color,
+            self._label(card, text=title, bg=COLORS["panel"], fg=color,
                      font=("TkDefaultFont", 13, "bold")).pack(anchor="w")
-            tk.Label(card, text=desc, bg=COLORS["panel"], fg=COLORS["text"],
+            self._label(card, text=desc, bg=COLORS["panel"], fg=COLORS["text"],
                      wraplength=220, justify="left").pack(anchor="w", pady=9)
             self._button(card, "APRI", lambda t=target: self.tabs.select(t), color).pack(anchor="w")
         for col in range(3):
@@ -671,14 +712,14 @@ class App(TkBase):
         self.status.set("Diagnostica aggiornata.")
  
     def _build_games(self):
-        tk.Label(self.games_tab, text="LIBRERIA GIOCHI", bg=COLORS["bg"], fg=COLORS["cyan"],
+        self._label(self.games_tab, text="LIBRERIA GIOCHI", bg=COLORS["bg"], fg=COLORS["cyan"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
-        tk.Label(self.games_tab,
+        self._label(self.games_tab,
                  text="La tua libreria locale: cerca per nome o AppID, aggiungi giochi e seleziona un gioco prima di importare mod o Lua.",
                  bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950).pack(anchor="w", pady=(3, 7))
         bar = tk.Frame(self.games_tab, bg=COLORS["bg"])
         bar.pack(fill="x", pady=5)
-        tk.Label(bar, text="Nome / AppID:", bg=COLORS["bg"], fg=COLORS["text"]).pack(side="left")
+        self._label(bar, text="Nome / AppID:", bg=COLORS["bg"], fg=COLORS["text"]).pack(side="left")
         entry = tk.Entry(bar, textvariable=self.game_filter, bg=COLORS["panel"], fg="white",
                          insertbackground="white", relief="flat")
         entry.pack(side="left", fill="x", expand=True, padx=8)
@@ -697,7 +738,7 @@ class App(TkBase):
         bottom.pack(fill="x", pady=6)
         self._button(bottom, "APRI CARTELLA GIOCO", self.open_game, COLORS["cyan"]).pack(side="left")
         self._button(bottom, "APRI STEAM", self.open_steam, COLORS["blue"]).pack(side="left", padx=8)
-        self.drop_zone = tk.Label(
+        self.drop_zone = self._label(
             self.games_tab,
             text="TRASCINA QUI UNA CARTELLA CON FILE MOD / LUA O UN ARCHIVIO ZIP",
             bg=COLORS["panel2"], fg=COLORS["yellow"], pady=12,
@@ -708,9 +749,9 @@ class App(TkBase):
 
 
     def _build_store(self):
-        tk.Label(self.store_tab, text="GAME STORE", bg=COLORS["bg"], fg=COLORS["pink"],
+        self._label(self.store_tab, text="GAME STORE", bg=COLORS["bg"], fg=COLORS["pink"],
                  font=("TkDefaultFont", 19, "bold")).pack(anchor="w")
-        tk.Label(
+        self._label(
             self.store_tab,
             text="Cerca nel catalogo Steam per nome o AppID e consulta la scheda del gioco. "
                  "Lo Store non scarica giochi, non sblocca contenuti e non installa nulla da solo.",
@@ -718,7 +759,7 @@ class App(TkBase):
         ).pack(anchor="w", pady=(3, 10))
         search = tk.Frame(self.store_tab, bg=COLORS["bg"])
         search.pack(fill="x", pady=(0, 9))
-        tk.Label(search, text="Cerca gioco / AppID:", bg=COLORS["bg"], fg=COLORS["text"]).pack(side="left")
+        self._label(search, text="Cerca gioco / AppID:", bg=COLORS["bg"], fg=COLORS["text"]).pack(side="left")
         entry = tk.Entry(search, textvariable=self.store_query, bg=COLORS["panel"], fg="white",
                          insertbackground="white", relief="flat")
         entry.pack(side="left", fill="x", expand=True, padx=8)
@@ -728,7 +769,7 @@ class App(TkBase):
         body.pack(fill="both", expand=True)
         left = tk.Frame(body, bg=COLORS["bg"])
         left.pack(side="left", fill="both", expand=True, padx=(0, 8))
-        tk.Label(left, text="RISULTATI", bg=COLORS["bg"], fg=COLORS["cyan"],
+        self._label(left, text="RISULTATI", bg=COLORS["bg"], fg=COLORS["cyan"],
                  font=("TkDefaultFont", 11, "bold")).pack(anchor="w")
         self.store_list = tk.Listbox(left, bg=COLORS["panel"], fg=COLORS["text"],
                                      selectbackground=COLORS["purple"], relief="flat",
@@ -738,7 +779,7 @@ class App(TkBase):
         right = tk.Frame(body, bg=COLORS["panel"], padx=12, pady=10,
                          highlightbackground=COLORS["purple"], highlightthickness=1)
         right.pack(side="left", fill="both", expand=True)
-        tk.Label(right, text="SCHEDA GIOCO", bg=COLORS["panel"], fg=COLORS["yellow"],
+        self._label(right, text="SCHEDA GIOCO", bg=COLORS["panel"], fg=COLORS["yellow"],
                  font=("TkDefaultFont", 11, "bold")).pack(anchor="w")
         self.store_details = tk.Text(right, bg=COLORS["panel"], fg=COLORS["text"],
                                      insertbackground="white", relief="flat", wrap="word",
@@ -751,7 +792,7 @@ class App(TkBase):
                      COLORS["green"]).pack(side="left", padx=8)
         self._button(buttons, "APRI LIBRERIA LOCALE", lambda: self.tabs.select(self.games_tab),
                      COLORS["orange"]).pack(side="left")
-        self.store_drop_zone = tk.Label(
+        self.store_drop_zone = self._label(
             self.store_tab,
             text="TRASCINA QUI UNA CARTELLA MOD / LUA O UNO ZIP — seleziona prima il gioco nella Libreria locale",
             bg=COLORS["panel2"], fg=COLORS["yellow"], pady=12,
@@ -759,7 +800,7 @@ class App(TkBase):
         )
         self.store_drop_zone.pack(fill="x", pady=(8, 3))
         self._enable_drop(self.store_drop_zone)
-        tk.Label(
+        self._label(
             self.store_tab,
             text="Prima collega la cartella del gioco e selezionalo nella Libreria locale. Poi puoi trascinare qui "
                  "la cartella mod/Lua oppure uno ZIP. L'app chiede conferma prima di copiare i file.",
@@ -907,9 +948,9 @@ class App(TkBase):
         self.status.set(f"{item.get('name')} collegato alla Libreria locale.")
 
     def _build_mods(self):
-        tk.Label(self.mods_tab, text="MOD MANAGER", bg=COLORS["bg"], fg=COLORS["green"],
+        self._label(self.mods_tab, text="MOD MANAGER", bg=COLORS["bg"], fg=COLORS["green"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
-        tk.Label(self.mods_tab, text="Le mod vengono installate solo nei giochi selezionati. I file già esistenti non vengono sovrascritti.",
+        self._label(self.mods_tab, text="Le mod vengono installate solo nei giochi selezionati. I file già esistenti non vengono sovrascritti.",
                  bg=COLORS["bg"], fg=COLORS["muted"], wraplength=900).pack(anchor="w", pady=5)
         self.mod_list = tk.Listbox(self.mods_tab, bg=COLORS["panel"], fg=COLORS["text"],
                                    selectbackground=COLORS["purple"], relief="flat",
@@ -923,9 +964,9 @@ class App(TkBase):
         self._button(row, "DISINSTALLA", self.uninstall_mod, COLORS["red"]).pack(side="left", padx=7)
 
     def _build_lua(self):
-        tk.Label(self.lua_tab, text="LUA TOOLS · ONLINE LIBRARY", bg=COLORS["bg"], fg=COLORS["orange"],
+        self._label(self.lua_tab, text="LUA TOOLS · ONLINE LIBRARY", bg=COLORS["bg"], fg=COLORS["orange"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
-        tk.Label(
+        self._label(
             self.lua_tab,
             text="Cerca progetti Lua pubblici su GitHub e importa automaticamente i file .lua. "
                  "Sono mostrati solo repository con licenza dichiarata. Gli script vengono archiviati, "
@@ -945,7 +986,7 @@ class App(TkBase):
         online_actions = tk.Frame(self.lua_tab, bg=COLORS["bg"]); online_actions.pack(fill="x")
         self._button(online_actions, "SCARICA SCRIPT SELEZIONATI", self.download_selected_lua_repo,
                      COLORS["green"]).pack(side="left")
-        tk.Label(self.lua_tab, text="LIBRERIA LUA LOCALE", bg=COLORS["bg"], fg=COLORS["cyan"],
+        self._label(self.lua_tab, text="LIBRERIA LUA LOCALE", bg=COLORS["bg"], fg=COLORS["cyan"],
                  font=("TkDefaultFont", 11, "bold")).pack(anchor="w", pady=(9, 2))
         self.lua_list = tk.Listbox(self.lua_tab, bg=COLORS["panel"], fg=COLORS["text"],
                                    selectbackground=COLORS["purple"], relief="flat", height=6)
@@ -1050,9 +1091,9 @@ class App(TkBase):
             messagebox.showerror(APP, f"Download Lua non riuscito: {exc}")
 
     def _build_fusion(self):
-        tk.Label(self.fusion_tab, text="TOOL FUSION", bg=COLORS["bg"], fg=COLORS["yellow"],
+        self._label(self.fusion_tab, text="TOOL FUSION", bg=COLORS["bg"], fg=COLORS["yellow"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
-        tk.Label(self.fusion_tab, text="Fusione delle funzioni compatibili DDI Tools, Lua Tools, Steam Tools e Project Light. Seleziona le aree da aprire; non incorpora né modifica software di terze parti.",
+        self._label(self.fusion_tab, text="Fusione delle funzioni compatibili DDI Tools, Lua Tools, Steam Tools e Project Light. Seleziona le aree da aprire; non incorpora né modifica software di terze parti.",
                  bg=COLORS["bg"], fg=COLORS["muted"], wraplength=900).pack(anchor="w", pady=6)
         self.fusion_vars = {}
         # Fusione delle aree interne compatibili: ogni voce apre una funzione reale dell'app.
@@ -1070,15 +1111,15 @@ class App(TkBase):
         for label, callback in choices:
             var = tk.BooleanVar(value=True)
             self.fusion_vars[label] = (var, callback)
-            tk.Checkbutton(self.fusion_tab, text=label, variable=var, bg=COLORS["bg"],
+            self._checkbutton(self.fusion_tab, text=label, variable=var, bg=COLORS["bg"],
                            fg=COLORS["text"], selectcolor=COLORS["panel"],
                            activebackground=COLORS["bg"], activeforeground=COLORS["cyan"]).pack(anchor="w", pady=4)
         self._button(self.fusion_tab, "AVVIA FUSIONE SELEZIONATA", self.run_fusion, COLORS["yellow"]).pack(anchor="w", pady=12)
 
     def _build_fix(self):
-        tk.Label(self.fix_tab, text="FIX & UTILITIES", bg=COLORS["bg"], fg=COLORS["pink"],
+        self._label(self.fix_tab, text="FIX & UTILITIES", bg=COLORS["bg"], fg=COLORS["pink"],
                  font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
-        tk.Label(
+        self._label(
             self.fix_tab,
             text="Scegli manualmente un fix oppure importa un pacchetto ZIP/cartella nel gioco selezionato. Nessun fix viene applicato all'avvio senza il tuo comando.",
             bg=COLORS["bg"], fg=COLORS["muted"], wraplength=950, justify="left"
@@ -1095,7 +1136,7 @@ class App(TkBase):
         for label, callback in choices:
             var = tk.BooleanVar(value=False)
             self.fix_vars[label] = (var, callback)
-            tk.Checkbutton(
+            self._checkbutton(
                 self.fix_tab, text=label, variable=var, bg=COLORS["bg"], fg=COLORS["text"],
                 selectcolor=COLORS["panel"], activebackground=COLORS["bg"],
                 activeforeground=COLORS["cyan"], anchor="w"
@@ -1108,7 +1149,7 @@ class App(TkBase):
                      self.import_folder_dialog, COLORS["orange"]).pack(anchor="w", pady=4)
 
     def _build_compat(self):
-        tk.Label(self.compat_tab, text="CONTROLLO COMPATIBILITÀ", bg=COLORS["bg"],
+        self._label(self.compat_tab, text="CONTROLLO COMPATIBILITÀ", bg=COLORS["bg"],
                  fg=COLORS["purple"], font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
         self.compat_text = tk.Text(self.compat_tab, bg=COLORS["panel"], fg=COLORS["text"],
                                    insertbackground="white", relief="flat", wrap="word")
