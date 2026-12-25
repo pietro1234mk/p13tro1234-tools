@@ -1,6 +1,12 @@
 # P13TRO1234 TOOLS
 
-Applicazione gratuita **solo per Windows e Linux**. La versione **1.0.0.0.5** integra in un unico menu le aree compatibili DDI Tools, Lua Tools, Steam Tools e Project Light, con dashboard multicolore **Fusione Tools**.
+Applicazione gratuita **solo per Windows e Linux**. La versione **1.0.0.0.6** integra in un unico menu le aree compatibili DDI Tools, Lua Tools, Steam Tools e Project Light, con dashboard multicolore **Fusione Tools**.
+
+## Personalizzazione e lingue
+
+- **Lingua interfaccia:** 10 opzioni selezionabili (Italiano, English, Español, Français, Deutsch, Português, Polski, Русский, 日本語 e 中文). Le traduzioni integrate coprono le principali schede, etichette e azioni; alcuni messaggi tecnici e dialoghi possono rimanere nella lingua originale o in inglese.
+- **Sfondo personalizzato:** scegli dal computer un'immagine PNG, JPG, GIF, BMP o WebP; puoi rimuoverla in qualsiasi momento.
+- **Preferenze locali:** lingua e percorso dello sfondo sono salvati in `settings.json` dentro la cartella dati dell'app. L'immagine non viene caricata online.
 
 ## Funzioni
 
@@ -28,10 +34,10 @@ Applicazione gratuita **solo per Windows e Linux**. La versione **1.0.0.0.5** in
 
 ## Avvio da sorgente
 
-Richiede Python 3.10+, Tkinter e (per il trascinamento) tkinterdnd2:
+Richiede Python 3.10+, Tkinter, Pillow e (per il trascinamento) tkinterdnd2:
 
 ```bash
-python -m pip install tkinterdnd2
+python -m pip install tkinterdnd2 Pillow
 python src/p13tro_tools.py
 ```
 
