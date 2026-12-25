@@ -20,13 +20,14 @@ except ImportError:
     TkBase = tk.Tk
 
 APP = "P13TRO1234 TOOLS"
-VERSION = "1.0.0.0.5"
+VERSION = "1.0.0.0.6"
 DATA = Path.home() / ".p13tro1234-tools"
 MANIFEST = DATA / "mods.json"
 GAME_LIBRARY = DATA / "games.json"
 DISABLED = DATA / "disabled"
 LUA_DIR = DATA / "lua"
 BACKUPS = DATA / "backups"
+SETTINGS_FILE = DATA / "settings.json"
 COLORS = {
     "bg": "#090d25", "panel": "#121a3b", "panel2": "#1a2450",
     "text": "#f4f6ff", "muted": "#aab5dc", "cyan": "#00d9ff",
@@ -34,6 +35,220 @@ COLORS = {
     "green": "#20e070", "orange": "#ff941f", "yellow": "#ffd51c",
     "red": "#ff4565"
 }
+
+
+LANGUAGES = ["Italiano", "English", "Español", "Français", "Deutsch",
+             "Português", "Polski", "Русский", "日本語", "中文"]
+
+TRANSLATIONS = {
+    "English": {
+        "Centro di controllo per giochi, mod, script Lua e utilità.": "Control center for games, mods, Lua scripts and utilities.",
+        "ACCESSO RAPIDO": "QUICK ACCESS", "LIBRERIA GIOCHI": "GAME LIBRARY", "Nome / AppID:": "Name / AppID:",
+        "RISULTATI": "RESULTS", "SCHEDA GIOCO": "GAME DETAILS", "MOD MANAGER": "MOD MANAGER",
+        "LIBRERIA LUA LOCALE": "LOCAL LUA LIBRARY", "TOOL FUSION": "TOOL FUSION",
+        "FIX & UTILITIES": "FIX & UTILITIES", "CONTROLLO COMPATIBILITÀ": "COMPATIBILITY CHECK",
+        "AGGIORNA DIAGNOSTICA": "REFRESH DIAGNOSTICS", "APRI": "OPEN", "RILEVA STEAM": "DETECT STEAM",
+        "AGGIUNGI CON APPID": "ADD BY APPID", "AGGIUNGI CARTELLA": "ADD FOLDER",
+        "IMPORTA CARTELLA MOD / LUA": "IMPORT MOD / LUA FOLDER", "APRI CARTELLA GIOCO": "OPEN GAME FOLDER",
+        "APRI STEAM": "OPEN STEAM", "CERCA NELLO STORE": "SEARCH STORE", "APRI PAGINA STEAM": "OPEN STEAM PAGE",
+        "COLLEGA CARTELLA INSTALLATA": "LINK INSTALLED FOLDER", "APRI LIBRERIA LOCALE": "OPEN LOCAL LIBRARY",
+        "IMPORTA ZIP": "IMPORT ZIP", "ACCENDI / SPEGNI": "ENABLE / DISABLE", "BACKUP ZIP": "BACKUP ZIP",
+        "DISINSTALLA": "UNINSTALL", "CERCA LUA ONLINE": "SEARCH LUA ONLINE",
+        "SCARICA SCRIPT SELEZIONATI": "DOWNLOAD SELECTED SCRIPTS", "IMPORTA SCRIPT LUA": "IMPORT LUA SCRIPT",
+        "IMPORTA CARTELLA LUA": "IMPORT LUA FOLDER", "APRI CARTELLA LUA": "OPEN LUA FOLDER",
+        "AVVIA FUSIONE SELEZIONATA": "RUN SELECTED TOOLS", "ESEGUI SOLO I FIX SELEZIONATI": "RUN SELECTED FIXES",
+        "INSTALLA FIX DA ZIP NEL GIOCO SELEZIONATO": "INSTALL FIX ZIP TO SELECTED GAME",
+        "INSTALLA FIX DA CARTELLA NEL GIOCO SELEZIONATO": "INSTALL FIX FOLDER TO SELECTED GAME",
+        "ANALIZZA MOD REGISTRATE": "CHECK REGISTERED MODS", "Home": "Home", "Libreria": "Library",
+        "Game Store": "Game Store", "Mod Manager": "Mod Manager", "Lua Tools": "Lua Tools",
+        "Tool Fusion": "Tool Fusion", "Fix & Utilities": "Fix & Utilities", "Compatibilità": "Compatibility",
+        "Impostazioni": "Settings", "PERSONALIZZA APP": "CUSTOMIZE APP", "LINGUA INTERFACCIA": "INTERFACE LANGUAGE",
+        "SFONDO PERSONALIZZATO": "CUSTOM BACKGROUND", "SCEGLI IMMAGINE…": "CHOOSE IMAGE…",
+        "RIMUOVI SFONDO": "REMOVE BACKGROUND",
+        "Le modifiche vengono salvate sul computer e applicate al riavvio.": "Changes are saved on this computer and applied after restart."
+    },
+    "Español": {
+        "ACCESSO RAPIDO": "ACCESO RÁPIDO", "LIBRERIA GIOCHI": "BIBLIOTECA DE JUEGOS", "Nome / AppID:": "Nombre / AppID:",
+        "RISULTATI": "RESULTADOS", "SCHEDA GIOCO": "DETALLES DEL JUEGO", "MOD MANAGER": "GESTOR DE MODS",
+        "LIBRERIA LUA LOCALE": "BIBLIOTECA LUA LOCAL", "TOOL FUSION": "FUSIÓN DE HERRAMIENTAS",
+        "FIX & UTILITIES": "REPARACIONES Y UTILIDADES", "CONTROLLO COMPATIBILITÀ": "COMPROBAR COMPATIBILIDAD",
+        "AGGIORNA DIAGNOSTICA": "ACTUALIZAR DIAGNÓSTICO", "APRI": "ABRIR", "RILEVA STEAM": "DETECTAR STEAM",
+        "AGGIUNGI CON APPID": "AÑADIR POR APPID", "AGGIUNGI CARTELLA": "AÑADIR CARPETA",
+        "IMPORTA CARTELLA MOD / LUA": "IMPORTAR CARPETA MOD / LUA", "APRI CARTELLA GIOCO": "ABRIR CARPETA DEL JUEGO",
+        "APRI STEAM": "ABRIR STEAM", "CERCA NELLO STORE": "BUSCAR EN LA TIENDA",
+        "APRI PAGINA STEAM": "ABRIR PÁGINA DE STEAM", "COLLEGA CARTELLA INSTALLATA": "VINCULAR CARPETA INSTALADA",
+        "APRI LIBRERIA LOCALE": "ABRIR BIBLIOTECA LOCAL", "IMPORTA ZIP": "IMPORTAR ZIP",
+        "ACCENDI / SPEGNI": "ACTIVAR / DESACTIVAR", "BACKUP ZIP": "COPIA ZIP", "DISINSTALLA": "DESINSTALAR",
+        "CERCA LUA ONLINE": "BUSCAR LUA ONLINE", "SCARICA SCRIPT SELEZIONATI": "DESCARGAR SCRIPTS SELECCIONADOS",
+        "IMPORTA SCRIPT LUA": "IMPORTAR SCRIPT LUA", "IMPORTA CARTELLA LUA": "IMPORTAR CARPETA LUA",
+        "APRI CARTELLA LUA": "ABRIR CARPETA LUA", "AVVIA FUSIONE SELEZIONATA": "INICIAR HERRAMIENTAS SELECCIONADAS",
+        "ESEGUI SOLO I FIX SELEZIONATI": "EJECUTAR REPARACIONES SELECCIONADAS",
+        "ANALIZZA MOD REGISTRATE": "ANALIZAR MODS REGISTRADOS", "Home": "Inicio", "Libreria": "Biblioteca",
+        "Game Store": "Tienda de juegos", "Mod Manager": "Gestor de mods", "Lua Tools": "Lua Tools",
+        "Tool Fusion": "Fusión", "Fix & Utilities": "Reparaciones", "Compatibilità": "Compatibilidad",
+        "Impostazioni": "Ajustes", "PERSONALIZZA APP": "PERSONALIZAR APLICACIÓN",
+        "LINGUA INTERFACCIA": "IDIOMA DE LA INTERFAZ", "SFONDO PERSONALIZZATO": "FONDO PERSONALIZADO",
+        "SCEGLI IMMAGINE…": "ELEGIR IMAGEN…", "RIMUOVI SFONDO": "QUITAR FONDO"
+    },
+    "Français": {
+        "ACCESSO RAPIDO": "ACCÈS RAPIDE", "LIBRERIA GIOCHI": "BIBLIOTHÈQUE DE JEUX", "Nome / AppID:": "Nom / AppID :",
+        "RISULTATI": "RÉSULTATS", "SCHEDA GIOCO": "DÉTAILS DU JEU", "MOD MANAGER": "GESTIONNAIRE DE MODS",
+        "LIBRERIA LUA LOCALE": "BIBLIOTHÈQUE LUA LOCALE", "TOOL FUSION": "FUSION D’OUTILS",
+        "FIX & UTILITIES": "CORRECTIFS ET UTILITAIRES", "CONTROLLO COMPATIBILITÀ": "VÉRIFICATION DE COMPATIBILITÉ",
+        "AGGIORNA DIAGNOSTICA": "ACTUALISER LE DIAGNOSTIC", "APRI": "OUVRIR", "RILEVA STEAM": "DÉTECTER STEAM",
+        "AGGIUNGI CON APPID": "AJOUTER PAR APPID", "AGGIUNGI CARTELLA": "AJOUTER UN DOSSIER",
+        "IMPORTA CARTELLA MOD / LUA": "IMPORTER UN DOSSIER MOD / LUA", "APRI CARTELLA GIOCO": "OUVRIR LE DOSSIER DU JEU",
+        "APRI STEAM": "OUVRIR STEAM", "CERCA NELLO STORE": "RECHERCHER DANS LA BOUTIQUE",
+        "APRI PAGINA STEAM": "OUVRIR LA PAGE STEAM", "COLLEGA CARTELLA INSTALLATA": "LIER LE DOSSIER INSTALLÉ",
+        "APRI LIBRERIA LOCALE": "OUVRIR LA BIBLIOTHÈQUE LOCALE", "IMPORTA ZIP": "IMPORTER ZIP",
+        "ACCENDI / SPEGNI": "ACTIVER / DÉSACTIVER", "BACKUP ZIP": "SAUVEGARDE ZIP", "DISINSTALLA": "DÉSINSTALLER",
+        "CERCA LUA ONLINE": "RECHERCHER LUA EN LIGNE", "SCARICA SCRIPT SELEZIONATI": "TÉLÉCHARGER LES SCRIPTS SÉLECTIONNÉS",
+        "IMPORTA SCRIPT LUA": "IMPORTER UN SCRIPT LUA", "IMPORTA CARTELLA LUA": "IMPORTER UN DOSSIER LUA",
+        "APRI CARTELLA LUA": "OUVRIR LE DOSSIER LUA", "AVVIA FUSIONE SELEZIONATA": "LANCER LES OUTILS SÉLECTIONNÉS",
+        "ESEGUI SOLO I FIX SELEZIONATI": "EXÉCUTER LES CORRECTIFS SÉLECTIONNÉS",
+        "ANALIZZA MOD REGISTRATE": "ANALYSER LES MODS ENREGISTRÉS",
+        "Home": "Accueil", "Libreria": "Bibliothèque", "Game Store": "Boutique de jeux",
+        "Mod Manager": "Gestionnaire de mods", "Lua Tools": "Lua Tools", "Tool Fusion": "Fusion",
+        "Fix & Utilities": "Correctifs", "Compatibilità": "Compatibilité", "Impostazioni": "Paramètres",
+        "PERSONALIZZA APP": "PERSONNALISER L’APPLICATION", "LINGUA INTERFACCIA": "LANGUE DE L’INTERFACE",
+        "SFONDO PERSONALIZZATO": "ARRIÈRE-PLAN PERSONNALISÉ", "SCEGLI IMMAGINE…": "CHOISIR UNE IMAGE…",
+        "RIMUOVI SFONDO": "SUPPRIMER L’ARRIÈRE-PLAN"
+    },
+    "Deutsch": {
+        "ACCESSO RAPIDO": "SCHNELLZUGRIFF", "LIBRERIA GIOCHI": "SPIELEBIBLIOTHEK", "Nome / AppID:": "Name / AppID:",
+        "RISULTATI": "ERGEBNISSE", "SCHEDA GIOCO": "SPIELEDETAILS", "MOD MANAGER": "MOD-VERWALTUNG",
+        "LIBRERIA LUA LOCALE": "LOKALE LUA-BIBLIOTHEK", "TOOL FUSION": "TOOL-FUSION",
+        "FIX & UTILITIES": "FIXES & WERKZEUGE", "CONTROLLO COMPATIBILITÀ": "KOMPATIBILITÄTSPRÜFUNG",
+        "AGGIORNA DIAGNOSTICA": "DIAGNOSE AKTUALISIEREN", "APRI": "ÖFFNEN", "RILEVA STEAM": "STEAM ERKENNEN",
+        "AGGIUNGI CON APPID": "ÜBER APPID HINZUFÜGEN", "AGGIUNGI CARTELLA": "ORDNER HINZUFÜGEN",
+        "IMPORTA CARTELLA MOD / LUA": "MOD-/LUA-ORDNER IMPORTIEREN", "APRI CARTELLA GIOCO": "SPIELEORDNER ÖFFNEN",
+        "APRI STEAM": "STEAM ÖFFNEN", "CERCA NELLO STORE": "IM STORE SUCHEN", "APRI PAGINA STEAM": "STEAM-SEITE ÖFFNEN",
+        "COLLEGA CARTELLA INSTALLATA": "INSTALLIERTEN ORDNER VERKNÜPFEN",
+        "APRI LIBRERIA LOCALE": "LOKALE BIBLIOTHEK ÖFFNEN", "IMPORTA ZIP": "ZIP IMPORTIEREN",
+        "ACCENDI / SPEGNI": "AKTIVIEREN / DEAKTIVIEREN", "BACKUP ZIP": "ZIP-SICHERUNG", "DISINSTALLA": "DEINSTALLIEREN",
+        "CERCA LUA ONLINE": "LUA ONLINE SUCHEN", "SCARICA SCRIPT SELEZIONATI": "AUSGEWÄHLTE SKRIPTE HERUNTERLADEN",
+        "IMPORTA SCRIPT LUA": "LUA-SKRIPT IMPORTIEREN", "IMPORTA CARTELLA LUA": "LUA-ORDNER IMPORTIEREN",
+        "APRI CARTELLA LUA": "LUA-ORDNER ÖFFNEN", "AVVIA FUSIONE SELEZIONATA": "AUSGEWÄHLTE TOOLS STARTEN",
+        "ESEGUI SOLO I FIX SELEZIONATI": "NUR AUSGEWÄHLTE FIXES AUSFÜHREN",
+        "ANALIZZA MOD REGISTRATE": "REGISTRIERTE MODS PRÜFEN", "Home": "Start",
+        "Libreria": "Bibliothek", "Game Store": "Spiele-Store", "Mod Manager": "Mod-Verwaltung",
+        "Lua Tools": "Lua Tools", "Tool Fusion": "Tool-Fusion", "Fix & Utilities": "Fixes",
+        "Compatibilità": "Kompatibilität", "Impostazioni": "Einstellungen", "PERSONALIZZA APP": "APP ANPASSEN",
+        "LINGUA INTERFACCIA": "SPRACHE DER OBERFLÄCHE", "SFONDO PERSONALIZZATO": "EIGENER HINTERGRUND",
+        "SCEGLI IMMAGINE…": "BILD AUSWÄHLEN…", "RIMUOVI SFONDO": "HINTERGRUND ENTFERNEN"
+    },
+    "Português": {
+        "ACCESSO RAPIDO": "ACESSO RÁPIDO", "LIBRERIA GIOCHI": "BIBLIOTECA DE JOGOS", "Nome / AppID:": "Nome / AppID:",
+        "RISULTATI": "RESULTADOS", "SCHEDA GIOCO": "DETALHES DO JOGO", "MOD MANAGER": "GESTOR DE MODS",
+        "LIBRERIA LUA LOCALE": "BIBLIOTECA LUA LOCAL", "TOOL FUSION": "FUSÃO DE FERRAMENTAS",
+        "FIX & UTILITIES": "CORREÇÕES E UTILITÁRIOS", "CONTROLLO COMPATIBILITÀ": "VERIFICAR COMPATIBILIDADE",
+        "AGGIORNA DIAGNOSTICA": "ATUALIZAR DIAGNÓSTICO", "APRI": "ABRIR", "RILEVA STEAM": "DETETAR STEAM",
+        "AGGIUNGI CON APPID": "ADICIONAR POR APPID", "AGGIUNGI CARTELLA": "ADICIONAR PASTA",
+        "IMPORTA CARTELLA MOD / LUA": "IMPORTAR PASTA MOD / LUA", "APRI CARTELLA GIOCO": "ABRIR PASTA DO JOGO",
+        "APRI STEAM": "ABRIR STEAM", "CERCA NELLO STORE": "PESQUISAR NA LOJA", "APRI PAGINA STEAM": "ABRIR PÁGINA STEAM",
+        "COLLEGA CARTELLA INSTALLATA": "LIGAR PASTA INSTALADA", "APRI LIBRERIA LOCALE": "ABRIR BIBLIOTECA LOCAL",
+        "IMPORTA ZIP": "IMPORTAR ZIP", "ACCENDI / SPEGNI": "ATIVAR / DESATIVAR", "BACKUP ZIP": "CÓPIA ZIP",
+        "DISINSTALLA": "DESINSTALAR", "CERCA LUA ONLINE": "PESQUISAR LUA ONLINE",
+        "SCARICA SCRIPT SELEZIONATI": "TRANSFERIR SCRIPTS SELECIONADOS", "IMPORTA SCRIPT LUA": "IMPORTAR SCRIPT LUA",
+        "IMPORTA CARTELLA LUA": "IMPORTAR PASTA LUA", "APRI CARTELLA LUA": "ABRIR PASTA LUA",
+        "AVVIA FUSIONE SELEZIONATA": "INICIAR FERRAMENTAS SELECIONADAS",
+        "ESEGUI SOLO I FIX SELEZIONATI": "EXECUTAR APENAS AS CORREÇÕES SELECIONADAS",
+        "ANALIZZA MOD REGISTRATE": "ANALISAR MODS REGISTADOS", "Home": "Início", "Libreria": "Biblioteca",
+        "Game Store": "Loja de jogos", "Mod Manager": "Gestor de mods", "Lua Tools": "Lua Tools",
+        "Tool Fusion": "Fusão", "Fix & Utilities": "Correções", "Compatibilità": "Compatibilidade",
+        "Impostazioni": "Definições", "PERSONALIZZA APP": "PERSONALIZAR A APLICAÇÃO",
+        "LINGUA INTERFACCIA": "IDIOMA DA INTERFACE", "SFONDO PERSONALIZZATO": "FUNDO PERSONALIZADO",
+        "SCEGLI IMMAGINE…": "ESCOLHER IMAGEM…", "RIMUOVI SFONDO": "REMOVER FUNDO"
+    },
+    "Polski": {
+        "ACCESSO RAPIDO": "SZYBKI DOSTĘP", "LIBRERIA GIOCHI": "BIBLIOTEKA GIER", "Nome / AppID:": "Nazwa / AppID:",
+        "RISULTATI": "WYNIKI", "SCHEDA GIOCO": "SZCZEGÓŁY GRY", "MOD MANAGER": "MENEDŻER MODÓW",
+        "LIBRERIA LUA LOCALE": "LOKALNA BIBLIOTEKA LUA", "TOOL FUSION": "ŁĄCZENIE NARZĘDZI",
+        "FIX & UTILITIES": "NAPRAWY I NARZĘDZIA", "CONTROLLO COMPATIBILITÀ": "SPRAWDŹ ZGODNOŚĆ",
+        "AGGIORNA DIAGNOSTICA": "ODŚWIEŻ DIAGNOSTYKĘ", "APRI": "OTWÓRZ", "RILEVA STEAM": "WYKRYJ STEAM",
+        "AGGIUNGI CON APPID": "DODAJ PRZEZ APPID", "AGGIUNGI CARTELLA": "DODAJ FOLDER",
+        "IMPORTA CARTELLA MOD / LUA": "IMPORTUJ FOLDER MOD / LUA", "APRI CARTELLA GIOCO": "OTWÓRZ FOLDER GRY",
+        "APRI STEAM": "OTWÓRZ STEAM", "CERCA NELLO STORE": "SZUKAJ W SKLEPIE", "APRI PAGINA STEAM": "OTWÓRZ STRONĘ STEAM",
+        "COLLEGA CARTELLA INSTALLATA": "POŁĄCZ ZAINSTALOWANY FOLDER", "APRI LIBRERIA LOCALE": "OTWÓRZ LOKALNĄ BIBLIOTEKĘ",
+        "IMPORTA ZIP": "IMPORTUJ ZIP", "ACCENDI / SPEGNI": "WŁĄCZ / WYŁĄCZ", "BACKUP ZIP": "KOPIA ZIP",
+        "DISINSTALLA": "ODINSTALUJ", "CERCA LUA ONLINE": "SZUKAJ LUA ONLINE",
+        "SCARICA SCRIPT SELEZIONATI": "POBIERZ WYBRANE SKRYPTY", "IMPORTA SCRIPT LUA": "IMPORTUJ SKRYPT LUA",
+        "IMPORTA CARTELLA LUA": "IMPORTUJ FOLDER LUA", "APRI CARTELLA LUA": "OTWÓRZ FOLDER LUA",
+        "AVVIA FUSIONE SELEZIONATA": "URUCHOM WYBRANE NARZĘDZIA", "ESEGUI SOLO I FIX SELEZIONATI": "URUCHOM WYBRANE NAPRAWY",
+        "ANALIZZA MOD REGISTRATE": "SPRAWDŹ ZAREJESTROWANE MODY",
+        "Home": "Start", "Libreria": "Biblioteka", "Game Store": "Sklep z grami", "Mod Manager": "Menedżer modów",
+        "Lua Tools": "Lua Tools", "Tool Fusion": "Połączenie narzędzi", "Fix & Utilities": "Naprawy",
+        "Compatibilità": "Zgodność", "Impostazioni": "Ustawienia", "PERSONALIZZA APP": "DOSTOSUJ APLIKACJĘ",
+        "LINGUA INTERFACCIA": "JĘZYK INTERFEJSU", "SFONDO PERSONALIZZATO": "WŁASNE TŁO",
+        "SCEGLI IMMAGINE…": "WYBIERZ OBRAZ…", "RIMUOVI SFONDO": "USUŃ TŁO"
+    },
+    "Русский": {
+        "ACCESSO RAPIDO": "БЫСТРЫЙ ДОСТУП", "LIBRERIA GIOCHI": "БИБЛИОТЕКА ИГР", "Nome / AppID:": "Название / AppID:",
+        "RISULTATI": "РЕЗУЛЬТАТЫ", "SCHEDA GIOCO": "ИНФОРМАЦИЯ ОБ ИГРЕ", "MOD MANAGER": "МЕНЕДЖЕР МОДОВ",
+        "LIBRERIA LUA LOCALE": "ЛОКАЛЬНАЯ БИБЛИОТЕКА LUA", "TOOL FUSION": "ОБЪЕДИНЕНИЕ ИНСТРУМЕНТОВ",
+        "FIX & UTILITIES": "ИСПРАВЛЕНИЯ И УТИЛИТЫ", "CONTROLLO COMPATIBILITÀ": "ПРОВЕРКА СОВМЕСТИМОСТИ",
+        "AGGIORNA DIAGNOSTICA": "ОБНОВИТЬ ДИАГНОСТИКУ", "APRI": "ОТКРЫТЬ", "RILEVA STEAM": "НАЙТИ STEAM",
+        "AGGIUNGI CON APPID": "ДОБАВИТЬ ПО APPID", "AGGIUNGI CARTELLA": "ДОБАВИТЬ ПАПКУ",
+        "IMPORTA CARTELLA MOD / LUA": "ИМПОРТИРОВАТЬ ПАПКУ MOD / LUA", "APRI CARTELLA GIOCO": "ОТКРЫТЬ ПАПКУ ИГРЫ",
+        "APRI STEAM": "ОТКРЫТЬ STEAM", "CERCA NELLO STORE": "ПОИСК В МАГАЗИНЕ", "APRI PAGINA STEAM": "ОТКРЫТЬ СТРАНИЦУ STEAM",
+        "COLLEGA CARTELLA INSTALLATA": "ПРИВЯЗАТЬ ПАПКУ ИГРЫ", "APRI LIBRERIA LOCALE": "ОТКРЫТЬ ЛОКАЛЬНУЮ БИБЛИОТЕКУ",
+        "IMPORTA ZIP": "ИМПОРТ ZIP", "ACCENDI / SPEGNI": "ВКЛЮЧИТЬ / ВЫКЛЮЧИТЬ", "BACKUP ZIP": "РЕЗЕРВНАЯ КОПИЯ ZIP",
+        "DISINSTALLA": "УДАЛИТЬ", "CERCA LUA ONLINE": "ПОИСК LUA В ИНТЕРНЕТЕ",
+        "SCARICA SCRIPT SELEZIONATI": "СКАЧАТЬ ВЫБРАННЫЕ СКРИПТЫ", "IMPORTA SCRIPT LUA": "ИМПОРТ СКРИПТА LUA",
+        "IMPORTA CARTELLA LUA": "ИМПОРТ ПАПКИ LUA", "APRI CARTELLA LUA": "ОТКРЫТЬ ПАПКУ LUA",
+        "AVVIA FUSIONE SELEZIONATA": "ЗАПУСТИТЬ ВЫБРАННЫЕ ИНСТРУМЕНТЫ",
+        "ESEGUI SOLO I FIX SELEZIONATI": "ЗАПУСТИТЬ ВЫБРАННЫЕ ИСПРАВЛЕНИЯ",
+        "ANALIZZA MOD REGISTRATE": "ПРОВЕРИТЬ ЗАРЕГИСТРИРОВАННЫЕ МОДЫ",
+        "Home": "Главная", "Libreria": "Библиотека", "Game Store": "Магазин игр", "Mod Manager": "Менеджер модов",
+        "Lua Tools": "Lua Tools", "Tool Fusion": "Объединение", "Fix & Utilities": "Исправления",
+        "Compatibilità": "Совместимость", "Impostazioni": "Настройки", "PERSONALIZZA APP": "НАСТРОИТЬ ПРИЛОЖЕНИЕ",
+        "LINGUA INTERFACCIA": "ЯЗЫК ИНТЕРФЕЙСА", "SFONDO PERSONALIZZATO": "СВОЙ ФОН",
+        "SCEGLI IMMAGINE…": "ВЫБРАТЬ ИЗОБРАЖЕНИЕ…", "RIMUOVI SFONDO": "УДАЛИТЬ ФОН"
+    },
+    "日本語": {
+        "ACCESSO RAPIDO": "クイックアクセス", "LIBRERIA GIOCHI": "ゲームライブラリ", "Nome / AppID:": "名前 / AppID:",
+        "RISULTATI": "検索結果", "SCHEDA GIOCO": "ゲーム詳細", "MOD MANAGER": "MOD管理",
+        "LIBRERIA LUA LOCALE": "ローカルLuaライブラリ", "TOOL FUSION": "ツール統合",
+        "FIX & UTILITIES": "修復とユーティリティ", "CONTROLLO COMPATIBILITÀ": "互換性チェック",
+        "AGGIORNA DIAGNOSTICA": "診断を更新", "APRI": "開く", "RILEVA STEAM": "Steamを検出",
+        "AGGIUNGI CARTELLA": "フォルダーを追加", "IMPORTA ZIP": "ZIPをインポート",
+        "ACCENDI / SPEGNI": "有効 / 無効", "BACKUP ZIP": "ZIPバックアップ", "DISINSTALLA": "アンインストール",
+        "CERCA LUA ONLINE": "Luaをオンライン検索", "APRI STEAM": "Steamを開く",
+        "Home": "ホーム", "Libreria": "ライブラリ", "Game Store": "ゲームストア", "Mod Manager": "MOD管理",
+        "Lua Tools": "Luaツール", "Tool Fusion": "ツール統合", "Fix & Utilities": "修復ツール",
+        "Compatibilità": "互換性", "Impostazioni": "設定", "PERSONALIZZA APP": "アプリをカスタマイズ",
+        "LINGUA INTERFACCIA": "表示言語", "SFONDO PERSONALIZZATO": "カスタム背景",
+        "SCEGLI IMMAGINE…": "画像を選択…", "RIMUOVI SFONDO": "背景を削除"
+    },
+    "中文": {
+        "ACCESSO RAPIDO": "快速访问", "LIBRERIA GIOCHI": "游戏库", "Nome / AppID:": "名称 / AppID:",
+        "RISULTATI": "搜索结果", "SCHEDA GIOCO": "游戏详情", "MOD MANAGER": "模组管理器",
+        "LIBRERIA LUA LOCALE": "本地 Lua 库", "TOOL FUSION": "工具融合", "FIX & UTILITIES": "修复与工具",
+        "CONTROLLO COMPATIBILITÀ": "兼容性检查", "AGGIORNA DIAGNOSTICA": "刷新诊断", "APRI": "打开",
+        "RILEVA STEAM": "检测 Steam", "AGGIUNGI CARTELLA": "添加文件夹", "IMPORTA ZIP": "导入 ZIP",
+        "ACCENDI / SPEGNI": "启用 / 禁用", "BACKUP ZIP": "ZIP 备份", "DISINSTALLA": "卸载",
+        "CERCA LUA ONLINE": "在线搜索 Lua", "APRI STEAM": "打开 Steam",
+        "Home": "首页", "Libreria": "游戏库", "Game Store": "游戏商店", "Mod Manager": "模组管理器",
+        "Lua Tools": "Lua 工具", "Tool Fusion": "工具融合", "Fix & Utilities": "修复工具",
+        "Compatibilità": "兼容性", "Impostazioni": "设置", "PERSONALIZZA APP": "自定义应用",
+        "LINGUA INTERFACCIA": "界面语言", "SFONDO PERSONALIZZATO": "自定义背景",
+        "SCEGLI IMMAGINE…": "选择图片…", "RIMUOVI SFONDO": "移除背景"
+    }
+}
+
+def read_settings():
+    try:
+        value = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+def write_settings(settings):
+    DATA.mkdir(parents=True, exist_ok=True)
+    temp = SETTINGS_FILE.with_suffix(".tmp")
+    temp.write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
+    temp.replace(SETTINGS_FILE)
+
 
 def steam_roots():
     if sys.platform == "win32":
@@ -113,6 +328,16 @@ class App(TkBase):
         self.game_labels = {}
         self.manual_games = read_game_library()
         self.mods = read_manifest()
+        self.settings = read_settings()
+        self.language_name = tk.StringVar(value=self.settings.get("language", "Italiano"))
+        if self.language_name.get() not in LANGUAGES:
+            self.language_name.set("Italiano")
+        self.wallpaper_path = self.settings.get("wallpaper", "")
+        self.translatable_widgets = []
+        self.tab_titles = []
+        self.page_frames = []
+        self._wallpaper_source = None
+        self._wallpaper_labels = {}
         self.game_filter = tk.StringVar()
         self.store_query = tk.StringVar()
         self.store_results = []
@@ -120,6 +345,8 @@ class App(TkBase):
         self.status = tk.StringVar(value="Pronto. Seleziona un gioco per iniziare.")
         self._style()
         self._build()
+        self.apply_language()
+        self.apply_wallpaper()
         self.scan_games()
         self.refresh_mods()
         self.refresh_lua()
@@ -141,11 +368,128 @@ class App(TkBase):
         style.configure("TEntry", fieldbackground=COLORS["panel"], foreground=COLORS["text"])
         style.configure("TCombobox", fieldbackground=COLORS["panel"], foreground=COLORS["text"])
 
+    def tr(self, text):
+        language = self.language_name.get() if hasattr(self, "language_name") else "Italiano"
+        return TRANSLATIONS.get(language, {}).get(text, text)
+
+    def _label(self, parent, **kwargs):
+        original = kwargs.get("text")
+        if isinstance(original, str):
+            kwargs["text"] = self.tr(original)
+        widget = tk.Label(parent, **kwargs)
+        if isinstance(original, str):
+            widget._p13tro_text = original
+            self.translatable_widgets.append(widget)
+        return widget
+
+    def _checkbutton(self, parent, **kwargs):
+        original = kwargs.get("text")
+        if isinstance(original, str):
+            kwargs["text"] = self.tr(original)
+        widget = tk.Checkbutton(parent, **kwargs)
+        if isinstance(original, str):
+            widget._p13tro_text = original
+            self.translatable_widgets.append(widget)
+        return widget
+
     def _button(self, parent, text, command, color=None):
-        return tk.Button(parent, text=text, command=command, bg=color or COLORS["purple"],
-                         fg="white", activebackground=COLORS["cyan"], activeforeground="#071020",
-                         relief="flat", bd=0, padx=12, pady=8, font=("TkDefaultFont", 9, "bold"),
-                         cursor="hand2")
+        widget = tk.Button(parent, text=self.tr(text), command=command, bg=color or COLORS["purple"],
+                           fg="white", activebackground=COLORS["cyan"], activeforeground="#071020",
+                           relief="flat", bd=0, padx=12, pady=8, font=("TkDefaultFont", 9, "bold"),
+                           cursor="hand2")
+        widget._p13tro_text = text
+        self.translatable_widgets.append(widget)
+        return widget
+
+    def save_settings(self):
+        self.settings["language"] = self.language_name.get()
+        self.settings["wallpaper"] = self.wallpaper_path
+        try:
+            write_settings(self.settings)
+        except OSError as exc:
+            messagebox.showerror(APP, f"Impossibile salvare le impostazioni: {exc}")
+
+    def apply_language(self, _event=None):
+        for widget in getattr(self, "translatable_widgets", []):
+            try:
+                if widget.winfo_exists():
+                    widget.configure(text=self.tr(widget._p13tro_text))
+            except (tk.TclError, AttributeError):
+                pass
+        for frame, title in getattr(self, "tab_titles", []):
+            try:
+                self.tabs.tab(frame, text=self.tr(title))
+            except tk.TclError:
+                pass
+        self.save_settings()
+
+    def choose_wallpaper(self):
+        filename = filedialog.askopenfilename(
+            title="Scegli lo sfondo dell'app",
+            filetypes=[("Immagini", "*.png *.jpg *.jpeg *.gif *.bmp *.webp"), ("Tutti i file", "*.*")]
+        )
+        if filename:
+            self.wallpaper_path = filename
+            self.apply_wallpaper()
+            self.save_settings()
+
+    def clear_wallpaper(self):
+        self.wallpaper_path = ""
+        self.apply_wallpaper()
+        self.save_settings()
+
+    def apply_wallpaper(self):
+        if not self.wallpaper_path or not Path(self.wallpaper_path).is_file():
+            for label in self._wallpaper_labels.values():
+                try:
+                    label.configure(image="")
+                    label.image = None
+                except tk.TclError:
+                    pass
+            self._wallpaper_source = None
+            if hasattr(self, "wallpaper_status"):
+                self.wallpaper_status.configure(text="Nessuna immagine selezionata.")
+            return
+        try:
+            from PIL import Image, ImageTk
+            self._wallpaper_source = Image.open(self.wallpaper_path).convert("RGB")
+            for frame in self.page_frames:
+                label = self._wallpaper_labels.get(frame)
+                if label is None or not label.winfo_exists():
+                    label = tk.Label(frame, bd=0, highlightthickness=0)
+                    label.place(x=0, y=0, relwidth=1, relheight=1)
+                    self._wallpaper_labels[frame] = label
+
+                def resize_background(event, target=label):
+                    if self._wallpaper_source is None or event.width < 2 or event.height < 2:
+                        return
+                    try:
+                        source = self._wallpaper_source
+                        scale = max(event.width / source.width, event.height / source.height)
+                        size = (max(1, int(source.width * scale)), max(1, int(source.height * scale)))
+                        resized = source.resize(size)
+                        left = max(0, (resized.width - event.width) // 2)
+                        top = max(0, (resized.height - event.height) // 2)
+                        cropped = resized.crop((left, top, left + event.width, top + event.height))
+                        photo = ImageTk.PhotoImage(cropped)
+                        target.configure(image=photo)
+                        target.image = photo
+                        target.lower()
+                    except (tk.TclError, OSError):
+                        pass
+
+                frame.bind("<Configure>", resize_background, add="+")
+                frame.after_idle(lambda f=frame: resize_background(
+                    type("ResizeEvent", (), {"width": max(2, f.winfo_width()), "height": max(2, f.winfo_height())})()
+                ))
+            if hasattr(self, "wallpaper_status"):
+                self.wallpaper_status.configure(text=f"Sfondo selezionato: {Path(self.wallpaper_path).name}")
+        except ImportError:
+            messagebox.showerror(APP, "Per usare gli sfondi personalizzati è necessario Pillow.")
+        except Exception as exc:
+            messagebox.showerror(APP, f"Impossibile caricare lo sfondo: {exc}")
+            self.wallpaper_path = ""
+        self.save_settings()
 
     def _panel(self, parent, title, accent):
         frame = tk.Frame(parent, bg=COLORS["panel"], highlightbackground=accent,
@@ -171,11 +515,15 @@ class App(TkBase):
         self.fusion_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
         self.fix_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
         self.compat_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
+        self.settings_tab = tk.Frame(self.tabs, bg=COLORS["bg"], padx=14, pady=14)
+        self.page_frames = [self.home, self.games_tab, self.store_tab, self.mods_tab, self.lua_tab,
+                            self.fusion_tab, self.fix_tab, self.compat_tab, self.settings_tab]
         for frame, title in [(self.home, "Home"), (self.games_tab, "Libreria"),
                              (self.store_tab, "Game Store"), (self.mods_tab, "Mod Manager"), (self.lua_tab, "Lua Tools"),
                              (self.fusion_tab, "Tool Fusion"), (self.fix_tab, "Fix & Utilities"),
-                             (self.compat_tab, "Compatibilità")]:
-            self.tabs.add(frame, text=title)
+                             (self.compat_tab, "Compatibilità"), (self.settings_tab, "Impostazioni")]:
+            self.tabs.add(frame, text=self.tr(title))
+            self.tab_titles.append((frame, title))
         self._build_home()
         self._build_games()
         self._build_store()
@@ -184,6 +532,7 @@ class App(TkBase):
         self._build_fusion()
         self._build_fix()
         self._build_compat()
+        self._build_settings()
         footer = tk.Frame(self, bg=COLORS["panel"], padx=12, pady=7)
         footer.pack(fill="x", side="bottom")
         tk.Label(footer, textvariable=self.status, bg=COLORS["panel"], fg=COLORS["green"],
@@ -765,6 +1114,41 @@ class App(TkBase):
                                    insertbackground="white", relief="flat", wrap="word")
         self.compat_text.pack(fill="both", expand=True, pady=8)
         self._button(self.compat_tab, "ANALIZZA MOD REGISTRATE", self.check_compat, COLORS["purple"]).pack(anchor="w")
+
+
+    def _build_settings(self):
+        self._label(self.settings_tab, text="PERSONALIZZA APP", bg=COLORS["bg"], fg=COLORS["cyan"],
+                    font=("TkDefaultFont", 18, "bold")).pack(anchor="w", pady=(0, 12))
+        language_panel = self._panel(self.settings_tab, "LINGUA INTERFACCIA", COLORS["purple"])
+        language_panel.pack(fill="x", pady=(0, 12))
+        row = tk.Frame(language_panel, bg=COLORS["panel"])
+        row.pack(fill="x")
+        self._label(row, text="Lingua:", bg=COLORS["panel"], fg=COLORS["text"]).pack(side="left", padx=(0, 10))
+        language_box = ttk.Combobox(row, textvariable=self.language_name, values=LANGUAGES,
+                                    state="readonly", width=18)
+        language_box.pack(side="left")
+        language_box.bind("<<ComboboxSelected>>", self.apply_language)
+        self._label(language_panel, text="Le modifiche vengono salvate sul computer e applicate al riavvio.",
+                    bg=COLORS["panel"], fg=COLORS["muted"]).pack(anchor="w", pady=(8, 0))
+
+        wallpaper_panel = self._panel(self.settings_tab, "SFONDO PERSONALIZZATO", COLORS["pink"])
+        wallpaper_panel.pack(fill="x", pady=(0, 12))
+        self.wallpaper_status = self._label(wallpaper_panel, text="Nessuna immagine selezionata.",
+                                           bg=COLORS["panel"], fg=COLORS["text"])
+        self.wallpaper_status.pack(anchor="w", pady=(0, 8))
+        actions = tk.Frame(wallpaper_panel, bg=COLORS["panel"])
+        actions.pack(fill="x")
+        self._button(actions, "SCEGLI IMMAGINE…", self.choose_wallpaper, COLORS["blue"]).pack(side="left")
+        self._button(actions, "RIMUOVI SFONDO", self.clear_wallpaper, COLORS["red"]).pack(side="left", padx=8)
+        self._label(wallpaper_panel,
+                    text="Scegli un'immagine dal tuo computer (PNG, JPG, GIF, BMP o WebP). Il percorso viene salvato solo sul tuo dispositivo.",
+                    bg=COLORS["panel"], fg=COLORS["muted"], wraplength=900, justify="left").pack(anchor="w", pady=(8, 0))
+
+        privacy = self._panel(self.settings_tab, "PRIVACY", COLORS["yellow"])
+        privacy.pack(fill="x")
+        self._label(privacy,
+                    text="Lingua e sfondo sono salvati in un file settings.json nella cartella dati locale dell'app. L'immagine non viene caricata online.",
+                    bg=COLORS["panel"], fg=COLORS["muted"], wraplength=900, justify="left").pack(anchor="w")
 
     def scan_games(self):
         self.games.clear()
